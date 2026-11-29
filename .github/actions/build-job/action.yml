@@ -58,6 +58,16 @@ runs:
           fi
         fi
 
+    - name: Make workspace writable for build user
+      shell: bash
+      run: |
+        # Container checkouts may be root-owned, while the build entrypoint runs as a non-root user.
+        if [[ "$(id -u)" -eq 0 ]]; then
+          chmod -R a+rwX "${GITHUB_WORKSPACE}"
+        else
+          sudo chmod -R a+rwX "${GITHUB_WORKSPACE}"
+        fi
+
     - name: Prepare output directories for the build user
       shell: bash
       env:
