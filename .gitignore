@@ -1,6 +1,6 @@
 .idea
 .junie
-docker/github/.env
-docker/github/
+/REVIEW.md
+docker/github/config/.credentials
 docker/gitlab/config/config.toml
 docker/gitlab/config/.runner_system_id

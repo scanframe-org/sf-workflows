@@ -50,7 +50,7 @@ name: CI
     secrets:
       NEXUS_PASSWORD:
         description: "Nexus account password for uploading packages."
-        required: true
+        required: false
 
 # Permissions needed by the jobs. A called workflow can not elevate beyond the permissions granted by the caller.
 permissions:

@@ -17,20 +17,19 @@ function show_help {
   Execute a single or multiple actions for docker and/or it's container.
 
   Options:
-    -h, --help  : Show this help.
-    -t, --token : GitLab runner registration token.
-    --pause     : Wait
+    -h, --help  Show this help.
+    -t, --token GitLab runner registration token.
+    --pause     Wait
 
   Commands:
     General:
-      register  : Register the GitLab runner (use token option).
-      run       : Run the runner interactively with debug log-level.
-      start     : Run the runner in the background.
-      list      : GitLab-runner list command.
-      status    : GitLab-runner status command.
-      attach    : Attach to a console of the Docker container.
-      stop      : Stops a background running runner.
-      kill      : Kills a background running runner.
+      register  Register the GitLab runner (use token option).
+      run       Run the runner interactively with debug log-level.
+      start     Run the runner in the background.
+      status    GitLab-runner status command.
+      attach    Attach to a console of the Docker container.
+      stop      Stops a background running runner.
+      kill      Kills a background running runner.
 "
 }
 

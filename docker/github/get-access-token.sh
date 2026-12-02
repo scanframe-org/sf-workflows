@@ -4,8 +4,8 @@ set -e
 
 # Get the script directory.
 script_dir="$(cd "$(dirname "${0}")" && pwd)"
-# Form the environment file.
-env_file="${script_dir}/.env"
+# Form the credentials file path.
+credentials_file="${script_dir}/config/.credentials"
 
 if [[ -z "$1" ]]; then
 	echo "Usage: $0 <organisation-name> <fine-grained-pat>
@@ -14,18 +14,18 @@ if [[ -z "$1" ]]; then
   The argument is a fine-grained PAT (github_pat_...) created by an org owner with
   'Self-hosted runners: Read and write' under Organization permissions.
 
-  Use '--' as organisation name to read arguments from file: ${env_file}
+  Use '--' as organisation name to read arguments from file: ${credentials_file}
 "
 	exit 0
 fi
 
 if [[ "$1" == "--" ]]; then
-	if [[ ! -f "${env_file}" ]]; then
-		echo "File environment file not found!: ${env_file}"
+	if [[ ! -f "${credentials_file}" ]]; then
+		echo "Credentials file not found: ${credentials_file}"
 		exit 1
 	fi
 	# shellcheck disable=SC1090
-	source "${env_file}"
+	source "${credentials_file}"
 	org="${GITHUB_ORG}"
 	pat="${GITHUB_PAT}"
 else

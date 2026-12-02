@@ -5,7 +5,11 @@
 # (e.g. 'actions/download-artifact' failing to extract). User 'runner' has passwordless sudo in the image.
 set -euo pipefail
 
-if [[ -n "${GITHUB_WORKSPACE:-}" && -d "${GITHUB_WORKSPACE}" ]]; then
-	echo "Clearing workspace '${GITHUB_WORKSPACE}'."
-	sudo find "${GITHUB_WORKSPACE}" -mindepth 1 -delete
-fi
+workspace="$(realpath -e -- "${GITHUB_WORKSPACE}")"
+work_root="$(realpath -e -- "${RUNNER_WORKDIR}")"
+[[ "${workspace}" != / && "${work_root}" != / && "${workspace}" != "${work_root}" ]] || exit 1
+case "${workspace}/" in
+  "${work_root}/"*) ;;
+  *) echo "Workspace is outside runner work directory" >&2; exit 1 ;;
+esac
+sudo find "${workspace}" -mindepth 1 -delete

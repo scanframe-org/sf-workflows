@@ -132,7 +132,7 @@ The workflow uses `runs-on: ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-late
 A `runs-on` list is not a fallback: a runner must have *all* listed labels. GitHub has no automatic fallback.
 By default the GitHub-hosted `ubuntu-latest` runner is used. To use the self-hosted runner, set the repository or
 organization variable `SF_RUNNER_LABELS` to `["sf-build"]`. Remove the variable to go back to GitHub-hosted.
-Set up the self-hosted runner using the Docker Compose configuration in 
+Set up the self-hosted runner using the `github-runner.sh` instructions in
 [README.md](../docker/github/README.md).
 
 ### Versioning

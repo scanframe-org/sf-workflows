@@ -2,7 +2,7 @@
 
 Central CI/CD pipeline configurations and self-hosted runner infrastructure for C++ projects.  
 This repository provides reusable CI pipelines for both GitHub Actions and GitLab CI, along with
-Docker Compose setups for self-hosted runners.
+Docker-based tooling for self-hosted runners.
 
 ## Contents
 
@@ -21,9 +21,8 @@ from this repository and passes the necessary inputs and secrets. After copying,
 
 ### [Self-Hosted GitHub Runner](docker/github/README.md)
 
-Docker Compose configuration for running a self-hosted GitHub Actions runner with Docker-in-Docker
-support. Includes setup instructions, runner scope configuration (repo or organization), container
-job support, and troubleshooting guides.
+Direct-Docker setup and management for a self-hosted GitHub Actions runner with Docker-outside-of-Docker
+support. Includes credential setup, runner scope configuration, container-job requirements, and troubleshooting.
 
 ### [GitLab CI Pipeline](gitlab-ci/README.md)
 
@@ -41,9 +40,8 @@ cache credentials, and default container image.
 
 ### `github-runner.sh`
 
-Helper script for managing the self-hosted GitHub Actions runner via Docker Compose. Supports
-starting, stopping, checking status, viewing logs, and executing commands inside the runner
-container.
+Helper script for managing the self-hosted GitHub Actions runner with Docker CLI commands. Supports
+foreground/background startup, stopping, status checks, logs, and command execution inside the runner.
 
 ### `gitlab-runner.sh`
 
