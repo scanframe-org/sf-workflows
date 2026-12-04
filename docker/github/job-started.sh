@@ -6,10 +6,5 @@
 set -euo pipefail
 
 workspace="$(realpath -e -- "${GITHUB_WORKSPACE}")"
-work_root="$(realpath -e -- "${RUNNER_HOOK_WORK_ROOT}")"
-[[ "${workspace}" != / && "${work_root}" != / && "${workspace}" != "${work_root}" ]] || exit 1
-case "${workspace}/" in
-  "${work_root}/"*) ;;
-  *) echo "Workspace is outside runner work directory" >&2; exit 1 ;;
-esac
+[[ "${workspace}" != / ]] || exit 1
 sudo find "${workspace}" -mindepth 1 -delete
