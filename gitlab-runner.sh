@@ -134,15 +134,15 @@ case "${cmd}" in
 			WriteLog "# Stopping containers using image '${img_name}'."
 			docker stop $(docker ps -a -q --filter ancestor="${img_name}")
 		fi
-		# --restart always
-		# --env DATA_DIR="/tmp/config" \
-		docker --debug run --rm \
-			--name "${container_name}" \
-			--user "0:$(id -g)" \
-			--volume "${config_dir}:/etc/gitlab-runner:rw" \
-			--volume "/var/run/docker.sock:/var/run/docker.sock:rw" \
-			--hostname "${container_name}" \
-			"${img_name}" --log-level debug run
+		docker_command=(docker --debug run)
+		docker_command+=(--network host)
+		docker_command+=(--rm)
+		docker_command+=(--name "${container_name}")
+		docker_command+=(--user "0:$(id -g)")
+		docker_command+=(--volume "${config_dir}:/etc/gitlab-runner:rw")
+		docker_command+=(--volume "/var/run/docker.sock:/var/run/docker.sock:rw")
+		docker_command+=(--hostname "${container_name}")
+		"${docker_command[@]}" "${img_name}" --log-level debug run
 		;;
 
 	start)
@@ -154,13 +154,15 @@ case "${cmd}" in
 		fi
 		# --restart always
 		# --env DATA_DIR="/tmp/config" \
-		docker --debug run --rm --detach \
-			--name "${container_name}" \
-			--user "0:$(id -g)" \
-			--volume "${config_dir}:/etc/gitlab-runner:rw" \
-			--volume "/var/run/docker.sock:/var/run/docker.sock:rw" \
-			--hostname "${container_name}" \
-			"${img_name}" run
+		docker_command=(docker --debug run)
+		docker_command+=(--rm  --detach)
+		docker_command+=(--network host)
+		docker_command+=(--name "${container_name}")
+		docker_command+=(--user "0:$(id -g)")
+		docker_command+=(--volume "${config_dir}:/etc/gitlab-runner:rw")
+		docker_command+=(--volume "/var/run/docker.sock:/var/run/docker.sock:rw")
+		docker_command+=(--hostname "${container_name}")
+		"${docker_command[@]}" "${img_name}" run
 		;;
 
 	attach)
