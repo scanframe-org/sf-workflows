@@ -12,14 +12,28 @@ The pipeline is the equivalent of the GitLab pipeline in `gitlab-ci/` without th
 
 ### Jobs
 
-| Job              | Description                                                                          |
-|------------------|--------------------------------------------------------------------------------------|
-| `check-env`      | Prints the environment and runs `check-format.sh` when present.                      |
-| `build`          | Matrix job building and packaging every toolchain (default: gnu, gw, ga and msvc).   |
+| Job              | Description                                                                                                                                                                                                 |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `check-env`      | Prints the environment and runs `check-format.sh` when present.                                                                                                                                             |
+| `build`          | Matrix job building and packaging every toolchain (default: gnu, gw, ga and msvc).                                                                                                                          |
 | `linux-gcov`     | Coverage build (`gnu-coverage`) for push, PRs, and manual runs. Publishes the report to the Nexus exchange repo, writes `report.txt` to the job summary and comments a link to the report on same-repo PRs. |
-| `deploy-develop` | Automatic deploy to Nexus for every branch except the release branch.                |
-| `deploy-staging` | Manual deploy from the release branch (environment `staging`).                       |
-| `deploy-stable`  | Manual deploy from the release branch (environment `stable`).                        |
+| `deploy-develop` | Automatic deploy to Nexus for every branch except the release branch.                                                                                                                                       |
+| `deploy-staging` | Manual deploy from the release branch (environment `staging`).                                                                                                                                              |
+| `deploy-stable`  | Manual deploy from the release branch (environment `stable`).                                                                                                                                               |
+
+
+**Architecture Diagram**
+
+```mermaid
+graph LR
+    C[Project caller\nworkflow] --> W[Reusable\nCI workflow]
+    W --> E[Environment\nCheck]
+    E --> B[Build matrix:\nGNU, GW, GA, MSVC\nrelease]
+    E --> G[GNU Coverage]
+    G --> B
+    G --> R[Coverage report:\nNexus, artifact,\nPR comment]
+    B --> D[Deploy:\nautomatic or\nmanual]
+```
 
 ### Using it in a project
 
@@ -32,7 +46,8 @@ The pipeline relies on this contract in the calling project:
 - Optionally `check-format.sh` in the root, which is executed when it exists.
 - Git version tags, since the build runs `git describe`. The build jobs check out the full history including tags.
 - Build output in `bin/pkg` (packages) and `bin/gcov` (coverage `report.*`) and binaries in the `bin-dir` of the matrix.
-- A `cmake/lib` git submodule, only when the `cmake-lib-branch` input is used. Without it the branch update step is skipped.
+- A `cmake/lib` git submodule, only when the `cmake-lib-branch` input is used. Without it the branch update step is
+  skipped.
 
 #### 2. Caller workflow
 
@@ -49,7 +64,7 @@ concurrency:
 
 on:
   push:
-    branches: ['**']
+    branches: [ '**' ]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -61,7 +76,7 @@ on:
         description: 'Manual deploy of the packages (only from the release branch)'
         type: choice
         default: none
-        options: [none, staging, stable]
+        options: [ none, staging, stable ]
 
 jobs:
   ci:
@@ -77,21 +92,22 @@ jobs:
       docker-image: 'nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0'
 ```
 
-The triggers, the `skip_build` and `deploy` choice inputs, and `concurrency` live in the caller, because only the triggers of the caller start a run.
+The triggers, the `skip_build` and `deploy` choice inputs, and `concurrency` live in the caller, because only the
+triggers of the caller start a run.
 
 #### 3. Optional inputs
 
 All inputs have defaults reproducing the standard pipeline, so overriding them is optional.
 
-| Input            | Type    | Default                                          | Description                                                               |
-|------------------|---------|--------------------------------------------------|---------------------------------------------------------------------------|
-| `skip_build`     | boolean | `false`                                          | When `true`, skips the build and all downstream jobs. Push events automatically set this to `true`. |
-| `deploy`         | string  | `none`                                           | `none`, `staging` or `stable`. Manual deploy from the release branch.      |
-| `docker-image`   | string  | `nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0` | Container image the jobs run in.                                           |
-| `matrix`         | string  | gnu, gw, ga and msvc                             | JSON object with an `include` list of toolchains.                          |
-| `coverage`       | boolean | `true`                                           | Enables the `linux-gcov` job.                                              |
-| `release-branch` | string  | empty                                            | Release branch. Falls back to variable `SF_RELEASE_BRANCH`, then `main`.   |
-| `cmake-lib-branch` | string | empty                                          | Branch to update the `cmake/lib` submodule to. Empty skips the update. Intended for temporary testing. Falls back to variable `SF_CMAKE_LIB_BRANCH`. |
+| Input              | Type    | Default                                          | Description                                                                                                                                          |
+|--------------------|---------|--------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `skip_build`       | boolean | `false`                                          | When `true`, skips the build and all downstream jobs. Push events automatically set this to `true`.                                                  |
+| `deploy`           | string  | `none`                                           | `none`, `staging` or `stable`. Manual deploy from the release branch.                                                                                |
+| `docker-image`     | string  | `nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0` | Container image the jobs run in.                                                                                                                     |
+| `matrix`           | string  | gnu, gw, ga and msvc                             | JSON object with an `include` list of toolchains.                                                                                                    |
+| `coverage`         | boolean | `true`                                           | Enables the `linux-gcov` job.                                                                                                                        |
+| `release-branch`   | string  | empty                                            | Release branch. Falls back to variable `SF_RELEASE_BRANCH`, then `main`.                                                                             |
+| `cmake-lib-branch` | string  | empty                                            | Branch to update the `cmake/lib` submodule to. Empty skips the update. Intended for temporary testing. Falls back to variable `SF_CMAKE_LIB_BRANCH`. |
 
 Example overriding the matrix and disabling coverage:
 
@@ -110,16 +126,19 @@ The build command executed is `<build-cmd> --workflow "<toolchain>-release"`.
 
 #### 4. Secrets, variables and environments
 
-Configure these in the calling repository or on organization level (organization secrets avoid repeating them per project):
+Configure these in the calling repository or on organization level (organization secrets avoid repeating them per
+project):
 
 - **Secrets** (passed by `secrets: inherit`): `NEXUS_USER`, `NEXUS_PASSWORD`, `NEXUS_SERVER_URL`, `NEXUS_RAW_REPO`,
   `NEXUS_EXCHANGE_REPO` and `NEXUS_WINGET_REFRESH`. All are declared optional in the workflow.
 - **Variables** (optional):
-  - `SF_RELEASE_BRANCH`, the branch allowing `staging` and `stable` deploys (default `main`).
-  - `SF_CMAKE_LIB_BRANCH`, passed to `cmake-lib-branch` to test a `cmake/lib` branch. It applies to every run in the repository, so clear it after testing.
-  - `SF_RUNNER_LABELS`, the runner labels, see section 5.
-- **Environments**: `staging` and `stable`. Environment secrets override the repository secrets when the Nexus targets differ.
-  Required reviewers on an environment give an approval step before a deploy.
+    - `SF_RELEASE_BRANCH`, the branch allowing `staging` and `stable` deploys (default `main`).
+    - `SF_CMAKE_LIB_BRANCH`, passed to `cmake-lib-branch` to test a `cmake/lib` branch. It applies to every run in the
+      repository, so clear it after testing.
+    - `SF_RUNNER_LABELS`, the runner labels, see section 5.
+- **Environments**: `staging` and `stable`. Environment secrets override the repository secrets when the Nexus targets
+  differ.
+  Required reviewers on an environment give an approval step before a deployment.
 
 #### 5. Container image and runners
 
@@ -130,7 +149,7 @@ The build jobs run with `--privileged`.
 
 The workflow uses `runs-on: ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-latest"]') }}`.
 A `runs-on` list is not a fallback: a runner must have *all* listed labels. GitHub has no automatic fallback.
-By default the GitHub-hosted `ubuntu-latest` runner is used. To use the self-hosted runner, set the repository or
+By default, the GitHub-hosted `ubuntu-latest` runner is used. To use the self-hosted runner, set the repository or
 organization variable `SF_RUNNER_LABELS` to `["sf-build"]`. Remove the variable to go back to GitHub-hosted.
 Set up the self-hosted runner using the `github-runner.sh` instructions in
 [README.md](../docker/github/README.md).
@@ -144,20 +163,74 @@ A `uses:` path can not be dynamic, so the version is fixed in `workflows/ci.yml`
 - Release the workflow and the actions together under the same tag to prevent version skew.
 - For backward compatible changes move the `v1` tag to the new commit:
 
-  ```bash
-  git tag -f v1 && git push -f origin v1
-  ```
+```bash
+git tag -f v1 && git push -f origin v1
+```
 
-- For breaking changes create a new major tag such as `v2` and change the `@v1` references of the actions in `workflows/ci.yml` to `@v2` in that release.
+- For breaking changes create a new major tag such as `v2` and change the `@v1` references of the actions in
+  `workflows/ci.yml` to `@v2` in that release.
   Projects switch when they change their caller to `@v2`.
-- When testing a branch, temporarily change the action references in `workflows/ci.yml` and the caller to the branch name.
-- The `checkout-repository` action is referenced as `@main` in `workflows/ci.yml`, not `@v1`. It is kept on `@main` so that the `cmake-lib-branch` input is available before the `v1` tag is moved. Pin it to `@v1` once the tag includes it.
+- When testing a branch, temporarily change the action references in `workflows/ci.yml` and the caller to the branch
+  name.
+- The `checkout-repository` action is referenced as `@main` in `workflows/ci.yml`, not `@v1`. It is kept on `@main` so
+  that the `cmake-lib-branch` input is available before the `v1` tag is moved. Pin it to `@v1` once the tag includes it.
+
+### Manual builds
+
+Copy [`templates/workflows/manual.yml`](../templates/workflows/manual.yml) to `.github/workflows/manual.yml` in a
+project.
+It exposes only the `workflow_dispatch` trigger, so builds run only when a user starts them from the Actions page or
+API.
+Replace the reusable workflow reference with this repository's owner/repository if needed, and change the Docker image
+if the project uses a different build image.
+
+The caller presents these independent inputs:
+
+| Input          | Type    | Default   | Description                                                            |
+|----------------|---------|-----------|------------------------------------------------------------------------|
+| `gnu`          | boolean | `true`    | Run the GNU build.                                                     |
+| `ga`           | boolean | `false`   | Run the GA build.                                                      |
+| `gw`           | boolean | `false`   | Run the GW build.                                                      |
+| `mingw`        | boolean | `false`   | Run the MinGW build.                                                   |
+| `msvc`         | boolean | `false`   | Run the MSVC build.                                                    |
+| `build_type`   | choice  | `release` | Select `release` or `debug` for enabled toolchain builds.              |
+| `gnu_coverage` | boolean | `false`   | Run the separate coverage build using the fixed `gnu-coverage` preset. |
+
+Each selected build uses the `<toolchain>-<build_type>` preset; coverage always uses `gnu-coverage` regardless of
+`build_type`.
+GW is the Windows cross-compiler and uses the native build invocation. MinGW is the native Windows compiler and runs
+through Wine (`build.py wine -- native`); both produce binaries in `bin/win64`.
+The project must provide the selected presets, including `mingw-release`/`mingw-debug` when MinGW is selected.
+There is no matrix, deployment job, or required Actions Variable for build selection or submodule-branch configuration.
+`SF_RUNNER_LABELS` remains an optional runner override. The caller grants the permissions needed for same-repository
+coverage comments and passes configured secrets with `secrets: inherit`; Nexus configuration is needed when publishing
+coverage reports.
+
+**Architecture Diagram**
+
+```mermaid
+graph LR
+    T[Manual\ncaller template] --> W[Reusable manual\nworkflow]
+    W --> G[GNU job]
+    W --> A[GA job]
+    W --> H[GW job]
+    W --> M[MinGW job]
+    W --> S[MSVC job]
+    W --> C[GNU Coverage job]
+    G --> B[Shared build action]
+    A --> B
+    H --> B
+    M --> B
+    S --> B
+    C --> R[Coverage\nreport action]
+```
 
 ### Notes
 
 - This repository can not run the workflow itself without a caller. Test using a project calling it.
 - Pull requests from forks have no access to secrets. Deploys are skipped for them.
-- The `cmake-lib-branch` update requires the `cmake/lib` branch to be pushed to its remote, because `git submodule update --remote` does not fetch local-only commits.
+- The `cmake-lib-branch` update requires the `cmake/lib` branch to be pushed to its remote, because
+  `git submodule update --remote` does not fetch local-only commits.
 - The `cmake-lib-branch` update rewrites `.gitmodules` in the workspace only. The change is not committed.
 - YAML anchors in `workflows/ci.yml` only work within that file. GitHub supports anchors since September 2025,
   so older GitHub Enterprise Server versions may reject the file.

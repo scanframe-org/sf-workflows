@@ -30,7 +30,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: scanframe-org/sf-workflows/.github/workflows/ci.yml@main
+    uses: scanframe-org/sf-workflows/.github/workflows/ci.yml@latest
     secrets: inherit
     with:
       skip_build: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.skip_build) || false }}
@@ -39,4 +39,4 @@ jobs:
       # Allow the repository to define a matrix of build configurations.
       matrix: ${{ vars.SF_BUILD_MATRIX || '' }}
       # Allow the repository to pin the cmake/lib submodule to a specific branch.
-      cmake-lib-branch: ${{ vars.SF_CMAKE_LIB_BRANCH || '' }}
+      cmake-lib-branch: ${{ vars.SF_CMAKE_LIB_BRANCH || 'latest' }}

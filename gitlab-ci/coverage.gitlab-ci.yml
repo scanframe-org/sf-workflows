@@ -76,17 +76,23 @@ job-coverage:
       if [[ -n "${SF_CMAKE_LIB_BRANCH}" ]]; then
         # Prevent shell injection - validate branch name.
         if [[ ! "${SF_CMAKE_LIB_BRANCH}" =~ ^[A-Za-z0-9._/][A-Za-z0-9._/-]*$ ]]; then
-          echo "Error: Invalid branch name for 'cmake/lib': '${SF_CMAKE_LIB_BRANCH}'"
+          echo "Error: Invalid branch/tag name for 'cmake/lib': '${SF_CMAKE_LIB_BRANCH}'"
           exit 1
         fi
-        if [ -d "cmake/lib" ]; then
-          echo "Updating 'cmake/lib' submodule to branch '${SF_CMAKE_LIB_BRANCH}'"
-          git config --global --add safe.directory '*'
-          git -C cmake/lib fetch origin "refs/heads/${SF_CMAKE_LIB_BRANCH}:refs/remotes/origin/${SF_CMAKE_LIB_BRANCH}"
-          git config -f .gitmodules submodule.cmake/lib.branch "${SF_CMAKE_LIB_BRANCH}"
-          git submodule update --init --remote -- cmake/lib
+        REF="${CMAKE_LIB_BRANCH}"
+        if [[ -f "cmake/lib/.git" ]]; then
+          if git ls-remote --exit-code --heads origin "refs/heads/${REF}" >/dev/null 2>&1; then
+            echo "# Updating 'cmake/lib' to branch '${REF}'"
+            git -C cmake/lib fetch origin "refs/heads/${REF}:refs/remotes/origin/${REF}"
+            git config -f .gitmodules submodule.cmake/lib.branch "${REF}"
+            git submodule update --init --remote -- cmake/lib
+          else
+            echo "# Updating 'cmake/lib' to tag '${REF}'"
+            git -C cmake/lib fetch origin "refs/tags/${REF}:refs/tags/${REF}"
+            git -C cmake/lib checkout --detach "refs/tags/${REF}"
+          fi
         else
-          echo "Submodule directory 'cmake/lib' not found. Skipping update."
+          echo "::notice::Submodule directory 'cmake/lib' not found. Skipping update to '${REF}'."
         fi
       fi
   script:

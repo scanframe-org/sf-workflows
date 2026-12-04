@@ -56,10 +56,13 @@ runs:
         if [[ -f "${report}" ]]; then
           cat "${report}"
           echo "### Coverage Report" >> "${GITHUB_STEP_SUMMARY}"
-          # Create also an annotation having the report which is visible even when not logged in to GitHub.
-          echo "::notice::Coverage detailed report: ${report_url}"
-          # Link to the HTML report on Nexus in the job summary.
-          echo "[Coverage detailed report](${report_url})" >> "${GITHUB_STEP_SUMMARY}"
+          # Only when a Nexus server URL is provided.
+          if [[ -n "${NEXUS_SERVER_URL}" ]]; then
+            # Create also an annotation having the report which is visible even when not logged in to GitHub.
+            echo "::notice::Coverage detailed report: ${report_url}"
+            # Link to the HTML report on Nexus in the job summary.
+            echo "[Coverage detailed report](${report_url})" >> "${GITHUB_STEP_SUMMARY}"
+          fi
           printf '\n```\n%s\n```\n' "$(cat "${report}")" >> "${GITHUB_STEP_SUMMARY}"
         else
           echo "No coverage report found at '${report}'."
@@ -69,19 +72,22 @@ runs:
           echo "Not adding comment, not a pull request."
           exit 0
         fi
-        # URL to the workflow run generating the report.
-        run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-        body="[Coverage report](${report_url} \"Link to coverage report on nexus.\") generated "
-        body+="by [run-${GITHUB_RUN_ID}](${run_url} \"Link to responsible workflow run.\") is available."
-        if jq --null-input --arg body "${body}" '{body: $body}' |
-          curl --silent --show-error --fail-with-body --output /dev/null \
-            --request POST \
-            --header "Authorization: Bearer ${GH_TOKEN}" \
-            --header "Accept: application/vnd.github+json" \
-            --header "X-GitHub-Api-Version: 2022-11-28" \
-            --data @- \
-            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments"; then
-          echo "Coverage comment succeeded."
-        else
-          echo "Coverage comment failed!"
+        # Only when a Nexus server URL is provided.
+        if [[ -n "${NEXUS_SERVER_URL}" ]]; then
+          # URL to the workflow run generating the report.
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          body="[Coverage report](${report_url} \"Link to coverage report on nexus.\") generated "
+          body+="by [run-${GITHUB_RUN_ID}](${run_url} \"Link to responsible workflow run.\") is available."
+          if jq --null-input --arg body "${body}" '{body: $body}' |
+            curl --silent --show-error --fail-with-body --output /dev/null \
+              --request POST \
+              --header "Authorization: Bearer ${GH_TOKEN}" \
+              --header "Accept: application/vnd.github+json" \
+              --header "X-GitHub-Api-Version: 2022-11-28" \
+              --data @- \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments"; then
+            echo "::notice::Coverage comment succeeded to upload."
+          else
+            echo "::notice::Coverage comment failed to upload!"
+          fi
         fi

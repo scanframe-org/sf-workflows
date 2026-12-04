@@ -5,7 +5,7 @@
 # The triggers ('push', 'pull_request', 'workflow_dispatch') and the 'concurrency' belong in the calling workflow.
 # See 'README.md' in the '.github' directory for usage and a caller template.
 #
-# The composite actions are referenced using '<owner>/<central-repo>/.github/actions/<name>@main' because a local
+# The composite actions are referenced using '<owner>/<central-repo>/.github/actions/<name>@latest' because a local
 # './.github/actions/...' path resolves in the workspace of the caller. Replace '<owner>/<central-repo>' with the
 # location of this repository and release this workflow and the actions together under the same tag.
 #
@@ -17,7 +17,7 @@
 #     NEXUS_USER, NEXUS_PASSWORD, NEXUS_SERVER_URL, NEXUS_RAW_REPO, NEXUS_EXCHANGE_REPO, NEXUS_WINGET_REFRESH
 #   Environments: 'staging' and 'stable' which can override the secrets.
 
-name: CI
+name: "Project CI (Scanframe)"
 
 "on":
   workflow_call:
@@ -89,7 +89,7 @@ jobs:
       DEBUG: ${{ vars.ENTRY_DEBUG }}
     steps:
       - name: Checkout repository
-        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@main
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
           cmake-lib-branch: ${{ inputs.cmake-lib-branch }}
       - name: Print environment
@@ -168,12 +168,12 @@ jobs:
     steps:
       # The full history and tags are needed for versioning of shared libraries and packaging.
       - name: Checkout repository
-        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@main
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
           fetch-depth: '0'
           cmake-lib-branch: ${{ inputs.cmake-lib-branch }}
       - name: Build
-        uses: scanframe-org/sf-workflows/.github/actions/build-job@main
+        uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
           job-name: ${{ matrix.name }}
           build-cmd: ${{ matrix.build-cmd }} --workflow "${{ matrix.toolchain }}-release"
@@ -198,7 +198,7 @@ jobs:
     env: *nexus-env
     steps:
       - name: Checkout repository
-        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@main
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
           fetch-depth: '0'
           cmake-lib-branch: ${{ inputs.cmake-lib-branch }}
@@ -218,7 +218,7 @@ jobs:
           done
           done
       - name: Build coverage
-        uses: scanframe-org/sf-workflows/.github/actions/build-job@main
+        uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
           job-name: linux-gcov
           build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "gnu-coverage"
@@ -233,7 +233,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - name: Publish and report coverage
-        uses: scanframe-org/sf-workflows/.github/actions/coverage-report@main
+        uses: scanframe-org/sf-workflows/.github/actions/coverage-report@latest
         with:
           gcovr-dir: ${{ env.SF_GCOVR_DIR }}
           exchange-dir: ${{ env.SF_EXCHANGE_DIR }}
@@ -260,10 +260,10 @@ jobs:
     env: *nexus-env
     steps:
       - name: Checkout repository
-        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@main
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
           cmake-lib-branch: ${{ inputs.cmake-lib-branch }}
       - name: Deploy
-        uses: scanframe-org/sf-workflows/.github/actions/deploy-job@main
+        uses: scanframe-org/sf-workflows/.github/actions/deploy-job@latest
         with:
           pkg-dir: ${{ env.SF_DIR_PKG }}

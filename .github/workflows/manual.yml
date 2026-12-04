@@ -1,0 +1,301 @@
+---
+# Reusable workflow for manually selected toolchain builds.
+# The 'workflow_dispatch' trigger belongs in the calling workflow.
+# See '.github/README.md' for usage and the caller template.
+#
+# Composite actions are referenced remotely because local './.github/actions/...' paths resolve in the caller's workspace.
+# Release this workflow and its actions together under the same tag.
+#
+# Calling repository settings used:
+#   Variables (optional):
+#     SF_RUNNER_LABELS : JSON array of runner labels (default: ["ubuntu-latest"]).
+#     ENTRY_DEBUG and Nexus configuration variables are optional.
+#   Secrets (optional, passed using 'secrets: inherit'):
+#     NEXUS_PASSWORD for publishing coverage reports.
+
+name: "Project Manual Build (Scanframe)"
+
+"on":
+  workflow_call:
+    inputs:
+      gnu_coverage:
+        description: 'Run the GNU coverage build and report'
+        type: boolean
+        required: false
+        default: false
+      gnu:
+        description: 'Build with GNU'
+        type: boolean
+        required: false
+        default: true
+      ga:
+        description: 'Build with GA'
+        type: boolean
+        required: false
+        default: false
+      gw:
+        description: 'Build with GW'
+        type: boolean
+        required: false
+        default: false
+      mingw:
+        description: 'Build with MinGW'
+        type: boolean
+        required: false
+        default: false
+      msvc:
+        description: 'Build with MSVC'
+        type: boolean
+        required: false
+        default: false
+      build_type:
+        description: 'Build type selected by the caller'
+        type: string
+        required: false
+        default: 'release'
+      docker-image:
+        description: 'Docker image used to run the build jobs in'
+        type: string
+        required: true
+      cmake-lib-args:
+        description: 'Arguments passed to sf-cmake-lib.py'
+        type: string
+        required: false
+        default: '-- --embed --no-qt'
+    secrets:
+      NEXUS_PASSWORD:
+        description: 'Nexus account password for uploading packages.'
+        required: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SF_TARGET_ARCH: 'amd64'
+  SF_TARGET_OS: 'linux'
+  SF_DIR_PKG: 'bin/pkg'
+  SF_GCOVR_DIR: 'bin/gcov'
+  SF_EXCHANGE_DIR: 'github-actions/${{ github.repository }}/run/${{ github.run_id }}'
+
+jobs:
+  # ------------------------------------------------------------------
+  # check-env: Reports the environment and checks code formatting.
+  # ------------------------------------------------------------------
+  check-env:
+    runs-on: ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    timeout-minutes: 120
+    env:
+      DEBUG: ${{ vars.ENTRY_DEBUG }}
+    container:
+      image: ${{ inputs.docker-image }}
+      options: --privileged
+    steps:
+      - name: Checkout repository
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
+      - name: Print environment
+        run: |
+          echo "Working Directory=$(pwd)"
+          echo "Environment Dump"
+          printenv | sort
+      - name: Install the 'cmake/lib' library if not installed already.
+        run: |
+          if [[ -d "cmake/lib" ]]; then 
+            echo "cmake/lib already exists, skipping installation."
+          else
+            # Download the script to install/embed the 'cmake/lib' library.
+            if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/tpl/root/sf-cmake-lib.py; then
+              # Run the script with the passed arguments from the repository or the default.
+              python sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
+            else
+              echo "::error::Failed to download the 'cmake/lib' installation script."
+              exit 1
+            fi
+          fi
+
+
+  # ------------------------------------------------------------------
+  # gnu-coverage: Optional coverage build using its fixed preset, independent of build_type.
+  # ------------------------------------------------------------------
+  gnu-coverage:
+    name: GNU Coverage
+    needs: check-env
+    if: inputs.gnu_coverage
+    runs-on: &runs-on ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    timeout-minutes: &build-timeout 120
+    permissions:
+      contents: read
+      pull-requests: write
+    container:
+      image: ${{ inputs.docker-image }}
+      options: --privileged
+    env: &build-env
+      DEBUG: ${{ vars.ENTRY_DEBUG }}
+      NEXUS_USER: ${{ vars.NEXUS_USER }}
+      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+      NEXUS_SERVER_URL: ${{ vars.NEXUS_SERVER_URL }}
+      NEXUS_APT_REPO: ${{ vars.NEXUS_APT_REPO }}
+      NEXUS_RAW_REPO: ${{ vars.NEXUS_RAW_REPO }}
+      NEXUS_RAW_SUBDIR: ${{ vars.NEXUS_RAW_SUBDIR }}
+      NEXUS_EXCHANGE_REPO: ${{ vars.NEXUS_EXCHANGE_REPO }}
+      NEXUS_WINGET_REFRESH: ${{ vars.NEXUS_WINGET_REFRESH }}
+    steps:
+      - name: Checkout repository
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
+        with:
+          fetch-depth: '0'
+      - name: Prepare output directories for the build user
+        run: |
+          for dir in "${SF_GCOVR_DIR}" "${SF_DIR_PKG}"; do
+            [[ -z "${dir}" ]] && continue
+            mkdir -p "${dir}"
+            find "${dir}" -type d -exec chmod 777 {} +
+            parent="$(dirname "${dir}")"
+            while [[ "${parent}" != "." && "${parent}" != "/" ]]; do
+              chmod 777 "${parent}"
+              parent="$(dirname "${parent}")"
+            done
+          done
+      - name: Build coverage
+        uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
+        with:
+          job-name: gnu-coverage
+          build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "gnu-coverage"
+          upload-binaries: 'false'
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            ${{ env.SF_GCOVR_DIR }}/report.txt
+            ${{ env.SF_GCOVR_DIR }}/report.xml
+          retention-days: 7
+          if-no-files-found: error
+      - name: Publish and report coverage
+        uses: scanframe-org/sf-workflows/.github/actions/coverage-report@latest
+        with:
+          gcovr-dir: ${{ env.SF_GCOVR_DIR }}
+          exchange-dir: ${{ env.SF_EXCHANGE_DIR }}
+
+
+  # ------------------------------------------------------------------
+  # Toolchain jobs: run independently when their matching caller input is enabled.
+  # Each uses the selected build type in its workflow preset.
+  # ------------------------------------------------------------------
+  gnu:
+    name: GNU (${{ inputs.build_type }})
+    needs: check-env
+    if: inputs.gnu
+    runs-on: *runs-on
+    timeout-minutes: *build-timeout
+    container:
+      image: &container-image ${{ inputs.docker-image }}
+      options: &container-options --privileged
+    env: *build-env
+    steps:
+      - name: Checkout repository
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
+        with:
+          fetch-depth: '0'
+      - name: Build
+        uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
+        with:
+          job-name: gnu-${{ inputs.build_type }}
+          build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "gnu-${{ inputs.build_type }}"
+          bin-dir: bin/lnx64
+          pkg-dir: ${{ env.SF_DIR_PKG }}
+
+  ga:
+    name: GA (${{ inputs.build_type }})
+    needs: check-env
+    if: inputs.ga
+    runs-on: *runs-on
+    timeout-minutes: *build-timeout
+    container:
+      image: *container-image
+      options: *container-options
+    env: *build-env
+    steps:
+      - name: Checkout repository
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
+        with:
+          fetch-depth: '0'
+      - name: Build
+        uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
+        with:
+          job-name: ga-${{ inputs.build_type }}
+          build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "ga-${{ inputs.build_type }}"
+          bin-dir: bin/lnx64
+          pkg-dir: ${{ env.SF_DIR_PKG }}
+
+  gw:
+    name: GW (${{ inputs.build_type }})
+    needs: check-env
+    if: inputs.gw
+    runs-on: *runs-on
+    timeout-minutes: *build-timeout
+    container:
+      image: *container-image
+      options: *container-options
+    env: *build-env
+    steps:
+      - name: Checkout repository
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
+        with:
+          fetch-depth: '0'
+      - name: Build
+        uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
+        with:
+          job-name: gw-${{ inputs.build_type }}
+          build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "gw-${{ inputs.build_type }}"
+          bin-dir: bin/win64
+          pkg-dir: ${{ env.SF_DIR_PKG }}
+
+  mingw:
+    name: MinGW (${{ inputs.build_type }})
+    needs: check-env
+    if: inputs.mingw
+    runs-on: *runs-on
+    timeout-minutes: *build-timeout
+    container:
+      image: *container-image
+      options: *container-options
+    env: *build-env
+    steps:
+      - name: Checkout repository
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
+        with:
+          fetch-depth: '0'
+      - name: Build
+        uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
+        with:
+          job-name: mingw-${{ inputs.build_type }}
+          build-cmd: /home/user/bin/entrypoint.sh ./build.py wine -- native --verbose --workflow "mingw-${{ inputs.build_type }}"
+          bin-dir: bin/win64
+          pkg-dir: ${{ env.SF_DIR_PKG }}
+
+  msvc:
+    name: MSVC (${{ inputs.build_type }})
+    needs: check-env
+    if: inputs.msvc
+    runs-on: *runs-on
+    timeout-minutes: *build-timeout
+    container:
+      image: *container-image
+      options: *container-options
+    env: *build-env
+    steps:
+      - name: Checkout repository
+        uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
+        with:
+          fetch-depth: '0'
+      - name: Build
+        uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
+        with:
+          job-name: msvc-${{ inputs.build_type }}
+          build-cmd: /home/user/bin/entrypoint.sh ./build.py wine -- native --verbose --workflow "msvc-${{ inputs.build_type }}"
+          bin-dir: bin/win64
+          pkg-dir: ${{ env.SF_DIR_PKG }}
