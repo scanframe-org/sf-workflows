@@ -209,7 +209,7 @@ jobs:
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
   ga:
-    name: GA (${{ inputs.build_type }})
+    name: GA Release/Debug
     needs: check-env
     if: inputs.ga
     runs-on: *runs-on
