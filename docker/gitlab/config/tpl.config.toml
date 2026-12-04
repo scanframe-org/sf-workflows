@@ -225,7 +225,7 @@ shutdown_timeout = 0
     #links = []
 
     # Docker network mode (e.g., "host", "bridge", or a custom network name).
-    #network_mode = "default"
+    network_mode = "host"
 
     # IPC mode for the container (e.g., "host" or "shareable").
     #ipc_mode = ""

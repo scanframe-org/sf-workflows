@@ -56,7 +56,7 @@ bash github-runner.sh --suffix=-01 log -- --tail 100
 bash github-runner.sh --suffix=-01 stop
 ```
 
-The corresponding workspace is `/tmp/runner-01`, with `RUNNER_WORKDIR` set to `/tmp/runner-01/work`. Keep the host and container workspace paths identical so the host Docker daemon can mount job workspaces correctly. Use `--dry-run` to preview lifecycle actions and `--debug` for safe action logging; neither prints credential values. Run `bash github-runner.sh --help` for the complete CLI.
+The corresponding workspace is `/tmp/runner-01`, with `RUNNER_WORKDIR` and `RUNNER_HOOK_WORK_ROOT` set to `/tmp/runner-01/work`. The job-start hook uses `RUNNER_HOOK_WORK_ROOT` because `RUNNER_WORKDIR` is not available in the hook environment. Keep the host and container workspace paths identical so the host Docker daemon can mount job workspaces correctly. Use `--dry-run` to preview lifecycle actions and `--debug` for safe action logging; neither prints credential values. Run `bash github-runner.sh --help` for the complete CLI.
 
 ## Registration token helper
 
@@ -76,4 +76,4 @@ The runner also uses host networking, privileged mode, and the Docker socket. On
 
 ## Workspace cleanup
 
-Before each job, `inc/github-runner/job-started.sh` clears the job workspace to prevent files from previous jobs affecting a later run. It is mounted read-only into the runner container.
+Before each job, `docker/github/job-started.sh` clears the job workspace to prevent files from previous jobs affecting a later run. It is mounted read-only into the runner container.

@@ -6,7 +6,7 @@
 set -euo pipefail
 
 workspace="$(realpath -e -- "${GITHUB_WORKSPACE}")"
-work_root="$(realpath -e -- "${RUNNER_WORKDIR}")"
+work_root="$(realpath -e -- "${RUNNER_HOOK_WORK_ROOT}")"
 [[ "${workspace}" != / && "${work_root}" != / && "${workspace}" != "${work_root}" ]] || exit 1
 case "${workspace}/" in
   "${work_root}/"*) ;;
