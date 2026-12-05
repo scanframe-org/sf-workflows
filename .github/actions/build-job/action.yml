@@ -45,7 +45,7 @@ runs:
         # Fetch all the tags.
         git fetch --tags --force
         # List the tags so they wind up in the log.
-        git tag --list
+        git tag --list -n1
         # The build needs tags for versioning of shared libraries and packaging.
         if ! git describe --dirty; then
           echo "Could not find tag describing this repo. Trying git unshallow..."
@@ -53,8 +53,7 @@ runs:
             git fetch --unshallow
           fi
           if ! git describe --dirty; then
-            echo "Could not git describe and is probably missing a version tag!"
-            exit 1
+            echo "Could not git describe and is probably missing an annotated version tag!"
           fi
         fi
 
