@@ -39,7 +39,7 @@ runs:
         GCOVR_DIR: ${{ inputs.gcovr-dir }}
         EXCHANGE_DIR: ${{ inputs.exchange-dir }}
       run: |
-        ./build.py publish --verbose --exchange "${EXCHANGE_DIR}" "${GCOVR_DIR}/report".*
+        /home/user/bin/entrypoint.sh ./build.py publish --verbose --exchange "${EXCHANGE_DIR}" "${GCOVR_DIR}/report".*
 
     - name: Report coverage
       shell: bash

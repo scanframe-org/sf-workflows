@@ -38,6 +38,12 @@ runs:
       with:
         submodules: ${{ inputs.submodules }}
         fetch-depth: ${{ inputs.fetch-depth }}
+    - name: Print environment
+      shell: bash
+      run: |
+        echo "Working Directory=$(pwd)"
+        echo "Environment Dump"
+        printenv | sort
     - name: Update 'cmake/lib' submodule
       # Ignore when CMAKE_LIB_BRANCH is empty or "none".
       if: inputs.cmake-lib-branch != '' && inputs.cmake-lib-branch != 'none'
@@ -72,12 +78,15 @@ runs:
       if: inputs.cmake-lib-args != ''
       shell: bash
       run: |
-        if [[ -d "cmake/lib" ]]; then 
+        if [[ -d "cmake/lib" ]]; then
           echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
         else
           # Download the script to install/embed the 'cmake/lib' library.
           #if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/tpl/root/sf-cmake-lib.py; then
           if wget https://app.scanframe.com/export/sf-cmake-lib.py; then
+            # The installer runs as the build user and copies a pre-commit hook into .git/hooks.
+            chown -R "$(id -u user):$(id -g user)" .git/hooks
+            chmod -R u+rwX .git/hooks
             # Make the script executable.
             chmod +x sf-cmake-lib.py
             # Run the script with the passed arguments.
@@ -92,6 +101,3 @@ runs:
       if: always()
       shell: bash
       run: chown -R "${CHECKOUT_WORKSPACE_OWNER}" "${GITHUB_WORKSPACE}"
-
-
-
