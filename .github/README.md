@@ -146,6 +146,12 @@ The jobs run in the container image from the `docker-image` input, which by defa
 The image must be pullable from the runner executing the project's jobs.
 Use a self-hosted runner that can reach the registry, or pick a public image using `docker-image`.
 The build jobs run with `--privileged`.
+The shared checkout action records the runner-mounted `GITHUB_WORKSPACE` directory's UID/GID before checkout, then
+recursively restores that ownership after checkout and any configured `cmake/lib` update. This makes checkout files,
+including submodules and Git metadata, match the workspace owner without changing file modes or making the workspace
+world-writable. Checkout and job steps still run as root in the job container; the `actions/checkout` process itself is
+not run as a non-root user. This is required because the image entrypoint performs root-only mount setup and configures
+its internal `user` from the project directory's ownership.
 
 The workflow uses `runs-on: ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-latest"]') }}`.
 A `runs-on` list is not a fallback: a runner must have *all* listed labels. GitHub has no automatic fallback.

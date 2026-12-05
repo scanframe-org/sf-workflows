@@ -104,12 +104,14 @@ jobs:
       - name: Install the 'cmake/lib' library if not installed already.
         run: |
           if [[ -d "cmake/lib" ]]; then 
-            echo "cmake/lib already exists, skipping installation."
+            echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
           else
             # Download the script to install/embed the 'cmake/lib' library.
             if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/tpl/root/sf-cmake-lib.py; then
-              # Run the script with the passed arguments from the repository or the default.
-              python sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
+              # Make the script executable.
+              chmod +x sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
+              # Run the script with the passed arguments.
+              /home/user/bin/entrypoint.sh ./sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
             else
               echo "::error::Failed to download the 'cmake/lib' installation script."
               exit 1

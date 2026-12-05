@@ -23,6 +23,12 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    - name: Capture workspace owner
+      shell: bash
+      run: |
+        WORKSPACE_OWNER="$(stat -c '%u:%g' "${GITHUB_WORKSPACE}")"
+        echo "::notice::WORKSPACE_OWNER: ${WORKSPACE_OWNER}"
+        echo "CHECKOUT_WORKSPACE_OWNER=${WORKSPACE_OWNER}" >> "$GITHUB_ENV"
     - name: Checkout repository
       uses: actions/checkout@v4
       with:
@@ -58,3 +64,6 @@ runs:
             echo "::notice::Submodule directory 'cmake/lib' not found. Skipping update to '${REF}'."
           fi
         fi
+    - name: Restore workspace ownership
+      shell: bash
+      run: chown -R "${CHECKOUT_WORKSPACE_OWNER}" "${GITHUB_WORKSPACE}"
