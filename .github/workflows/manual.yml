@@ -86,6 +86,7 @@ jobs:
   # check-env: Reports the environment and checks code formatting.
   # ------------------------------------------------------------------
   check-env:
+    name: Check Environment
     runs-on: ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 120
     env:
@@ -96,30 +97,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
-      - name: Print environment
-        run: |
-          echo "Working Directory=$(pwd)"
-          echo "Environment Dump"
-          printenv | sort
-      - name: Install the 'cmake/lib' library if not installed already.
-        run: |
-          if [[ -d "cmake/lib" ]]; then 
-            echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
-          else
-            # Download the script to install/embed the 'cmake/lib' library.
-            #if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/tpl/root/sf-cmake-lib.py; then
-            if wget https://app.scanframe.com/export/sf-cmake-lib.py; then
-              # Make the script executable.
-              chmod +x sf-cmake-lib.py
-              # Run the script with the passed arguments.
-              echo "Running script at '${PWD}' with arguments: ${{ inputs.cmake-lib-args }}"
-              /home/user/bin/entrypoint.sh ls -la
-              /home/user/bin/entrypoint.sh ./sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
-            else
-              echo "::error::Failed to download the 'cmake/lib' installation script."
-              exit 1
-            fi
-          fi
+        with:
+          cmake-lib-args: ${{ inputs.cmake-lib-args }}
 
 
   # ------------------------------------------------------------------
@@ -151,7 +130,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          fetch-depth: '0'
+          cmake-lib-args: ${{ inputs.cmake-lib-args }}
       - name: Prepare output directories for the build user
         run: |
           for dir in "${SF_GCOVR_DIR}" "${SF_DIR_PKG}"; do
@@ -204,7 +183,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          fetch-depth: '0'
+          cmake-lib-args: ${{ inputs.cmake-lib-args }}
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -227,7 +206,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          fetch-depth: '0'
+          cmake-lib-args: ${{ inputs.cmake-lib-args }}
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -250,7 +229,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          fetch-depth: '0'
+          cmake-lib-args: ${{ inputs.cmake-lib-args }}
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -273,7 +252,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          fetch-depth: '0'
+          cmake-lib-args: ${{ inputs.cmake-lib-args }}
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -296,7 +275,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          fetch-depth: '0'
+          cmake-lib-args: ${{ inputs.cmake-lib-args }}
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:

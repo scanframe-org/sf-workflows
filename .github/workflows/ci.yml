@@ -74,6 +74,7 @@ jobs:
   # check-env: Reports the environment and checks the code formatting.
   # ------------------------------------------------------------------
   check-env:
+    name: Check Environment
     if: github.event_name == 'push' ||
       github.event_name == 'pull_request' ||
       github.event_name == 'workflow_dispatch'
@@ -185,6 +186,7 @@ jobs:
   # Runs for push, pull requests, and manual dispatches; skipped otherwise.
   # ------------------------------------------------------------------
   linux-gcov:
+    name: Linux Coverage
     # Depends on the 'check-env' job so no check needed.
     if: true
     needs: [check-env]
@@ -244,6 +246,7 @@ jobs:
   # - Manual for release branch to 'staging' or 'stable' (via inputs.deploy).
   # ------------------------------------------------------------------
   deploy:
+    name: Package/Installer Deployment
     needs: [build]
     if: >-
       (github.ref_name != (vars.SF_RELEASE_BRANCH || 'main') &&
