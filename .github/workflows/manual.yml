@@ -109,7 +109,7 @@ jobs:
             # Download the script to install/embed the 'cmake/lib' library.
             if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/tpl/root/sf-cmake-lib.py; then
               # Make the script executable.
-              chmod +x sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
+              chmod +x sf-cmake-lib.py
               # Run the script with the passed arguments.
               /home/user/bin/entrypoint.sh ./sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
             else
