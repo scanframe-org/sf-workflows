@@ -107,7 +107,8 @@ jobs:
             echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
           else
             # Download the script to install/embed the 'cmake/lib' library.
-            if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/tpl/root/sf-cmake-lib.py; then
+            #if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/tpl/root/sf-cmake-lib.py; then
+            if wget https://app.scanframe.com/export/sf-cmake-lib.py; then
               # Make the script executable.
               chmod +x sf-cmake-lib.py
               # Run the script with the passed arguments.
