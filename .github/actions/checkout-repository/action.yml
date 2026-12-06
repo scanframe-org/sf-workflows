@@ -82,7 +82,7 @@ runs:
           echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
         else
           # Download the script to install/embed the 'cmake/lib' library.
-          #if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/tpl/root/sf-cmake-lib.py; then
+          #if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/bin/sf-cmake-lib.py; then
           if wget https://app.scanframe.com/export/sf-cmake-lib.py; then
             # The installer runs as the build user and copies a pre-commit hook into .git/hooks.
             chown -R "$(id -u user):$(id -g user)" .git/hooks

@@ -54,14 +54,20 @@ name: "Project Manual Build (Scanframe)"
         required: false
         default: 'release'
       docker-image:
-        description: 'Docker image used to run the build jobs in'
+        description: 'Docker image or base image used to run the build jobs in'
         type: string
-        required: true
+        required: false
+        default: 'avolphen/amd64-gnu-cpp:24.04'
+      qt-version:
+        description: 'Qt version needed for the project'
+        type: string
+        required: false
+        default: 'none'
       cmake-lib-args:
         description: 'Arguments passed to sf-cmake-lib.py'
         type: string
         required: false
-        default: '--source site -- --embed --no-qt'
+        default: '--source site -- --embed'
     secrets:
       NEXUS_PASSWORD:
         description: 'Nexus account password for uploading packages.'
@@ -92,13 +98,17 @@ jobs:
     env:
       DEBUG: ${{ vars.ENTRY_DEBUG }}
     container:
-      image: ${{ inputs.docker-image }}
+      # Form the dedicated image name from the inputs including the qt-version.
+      image: &container-image \
+        ${{ inputs.docker-image }}${{ inputs.qt-version != 'none' && format('-{0}', inputs.qt-version) || '' }}
+      # Alternative: Let the environment variable SF_QT_VERSION take effect.
+      # image: &container-image ${{ inputs.docker-image }}
       options: --privileged
     steps:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-args: ${{ inputs.cmake-lib-args }}
+          cmake-lib-args: &cmake-lib-args ${{ inputs.cmake-lib-args }}
 
 
   # ------------------------------------------------------------------
@@ -114,10 +124,15 @@ jobs:
       contents: read
       pull-requests: write
     container:
-      image: ${{ inputs.docker-image }}
+      image: *container-image
       options: --privileged
     env: &build-env
+      # When set to 1 the entrypoint script prints debug information.
       DEBUG: ${{ vars.ENTRY_DEBUG }}
+      # Optional way to install Qt from the container image
+      # by downloading the needed versioned libraries.
+      SF_QT_VERSION: ${{ inputs.qt-version != 'none' && inputs.qt-version || '' }}
+      # Nexus credentials and server URL for uploading created packages.
       NEXUS_USER: ${{ vars.NEXUS_USER }}
       NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
       NEXUS_SERVER_URL: ${{ vars.NEXUS_SERVER_URL }}
@@ -130,7 +145,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-args: ${{ inputs.cmake-lib-args }}
+          cmake-lib-args: *cmake-lib-args
       - name: Prepare output directories for the build user
         run: |
           for dir in "${SF_GCOVR_DIR}" "${SF_DIR_PKG}"; do
@@ -176,14 +191,14 @@ jobs:
     runs-on: *runs-on
     timeout-minutes: *build-timeout
     container:
-      image: &container-image ${{ inputs.docker-image }}
+      image: *container-image
       options: &container-options --privileged
     env: *build-env
     steps:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-args: ${{ inputs.cmake-lib-args }}
+          cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -206,7 +221,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-args: ${{ inputs.cmake-lib-args }}
+          cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -229,7 +244,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-args: ${{ inputs.cmake-lib-args }}
+          cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -252,7 +267,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-args: ${{ inputs.cmake-lib-args }}
+          cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -275,7 +290,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-args: ${{ inputs.cmake-lib-args }}
+          cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:

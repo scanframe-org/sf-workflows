@@ -8,6 +8,7 @@ name: Project Manual
 "on":
   workflow_dispatch:
     inputs:
+      # Fixed preset for coverage builds: gnu-coverage
       gnu_coverage:
         description: 'Toolchain GNU + coverage'
         type: boolean
@@ -32,11 +33,21 @@ name: Project Manual
         description: 'Toolchain MSVC'
         type: boolean
         default: false
+      # Determines the preset name build type part for the previous toolchain selections.
+      # like: <toolchain>-<build_type>
       build_type:
         description: 'Build type'
         type: choice
         default: release
         options: [release, debug]
+      # Qt version part for the Docker container image name or environment variable.
+      # When the base container image is like: avolphen/amd64-gnu-cpp:24.04
+      # Resulting in: <image-name>-<qt-version>
+      qt-version:
+        description: 'Qt Version'
+        type: choice
+        default: 'none'
+        options: ['none', '6.12.0', '6.10.3', '6.10.1']
 
 jobs:
   manual:
@@ -56,4 +67,4 @@ jobs:
       build_type: ${{ inputs.build_type }}
       gnu_coverage: ${{ inputs.gnu_coverage }}
       cmake-lib-args: ${{ vars.SF_CMAKE_LIB_ARGS || '-- --embed --no-qt' }}
-      docker-image: 'nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0'
+      qt-version: ${{ inputs.qt-version }}
