@@ -98,9 +98,9 @@ jobs:
     env:
       DEBUG: ${{ vars.ENTRY_DEBUG }}
     container:
-      # Form the dedicated image name from the inputs including the qt-version.
-      image: &container-image \
-        ${{ inputs.docker-image }}${{ inputs.qt-version != 'none' && format('-{0}', inputs.qt-version) || '' }}
+      # Form the dedicated image name from the inputs including the qt-version when set.
+      image: &container-image "${{ inputs.docker-image }}\
+             ${{ inputs.qt-version != 'none' && format('-{0}', inputs.qt-version) || '' }}"
       # Alternative: Let the environment variable SF_QT_VERSION take effect.
       # image: &container-image ${{ inputs.docker-image }}
       options: --privileged
