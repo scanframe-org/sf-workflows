@@ -67,6 +67,7 @@ name: "Project Manual Build (Scanframe)"
         description: 'Arguments passed to sf-cmake-lib.py'
         type: string
         required: false
+        # TODO: Need to remove arguments for the actual '--source site' pull request.
         default: '--source site -- --embed'
     secrets:
       NEXUS_PASSWORD:
