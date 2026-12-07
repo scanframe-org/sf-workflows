@@ -59,7 +59,7 @@ function ensure_container_does_not_exist {
 	fi
 }
 
-set_container_suffix "-01"
+set_container_suffix "-00"
 
 # Prints help information
 show_help() {
@@ -200,7 +200,6 @@ function do_command {
 			WriteLog "# Container '${container_name}' is already running."
 			return 1
 		fi
-		WriteLog "# Starting GitHub Actions runner container '${container_name}' in foreground."
 		docker_command=(docker run)
 		docker_command+=(--name "${container_name}")
 		docker_command+=(--network host)
@@ -253,6 +252,7 @@ function do_command {
 		WriteLog "# RUNNER_EXTERNALS_HOST_PATH passed to runner: ${externals_host_path}"
 		# Run the container.
 		if [[ "${cmd}" == "run" ]]; then
+			WriteLog "# Starting GitHub Actions runner container '${container_name}' in the foreground."
 			ensure_container_does_not_exist
 			docker_command+=(--rm)
 			docker_command+=(--interactive)
@@ -269,7 +269,8 @@ function do_command {
 			fi
 		# Start the container.
 		else
-			if docker container inspect "${container_name}" >/dev/null 2>&1; then
+				WriteLog "# Starting GitHub Actions runner container '${container_name}' in the background."
+  			if docker container inspect "${container_name}" >/dev/null 2>&1; then
 				if is_container_running; then
 					WriteLog "# Container %s is already running: ${container_name}" >&2
 					return 1

@@ -49,6 +49,12 @@ Helper script for managing the self-hosted GitLab CI runner Docker container. Su
 the runner with GitLab, running it interactively or in the background, stopping, and attaching to
 the container.
 
+### `action-pickup.sh`
+
+Re-attaches to a retained GitHub Actions job container matching the configured job image and label.
+If multiple containers match, set `ACTION_CONTAINER` to the desired container ID or name. If none
+match, the script creates a helper container with the configured workspace mounts.
+
 ### `check-yaml-format.sh`
 
 Quick script to lint all YAML files in the project using `yamllint` with the project's

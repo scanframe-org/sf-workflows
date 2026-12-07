@@ -97,13 +97,15 @@ jobs:
     timeout-minutes: 120
     env:
       DEBUG: ${{ vars.ENTRY_DEBUG }}
-    container:
+    container: &container
+      # Alternative: Let the environment variable SF_QT_VERSION take effect.
+      # image: &container-image ${{ inputs.docker-image }}
       # Form the dedicated image name from the inputs including the qt-version when set.
       image: &container-image "${{ inputs.docker-image }}\
              ${{ inputs.qt-version != 'none' && format('-{0}', inputs.qt-version) || '' }}"
-      # Alternative: Let the environment variable SF_QT_VERSION take effect.
-      # image: &container-image ${{ inputs.docker-image }}
-      options: --privileged
+      options: &container-options --privileged --entrypoint github-setup.sh
+      env:
+        DEBUG: ${{ vars.ENTRY_DEBUG }}
     steps:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
@@ -123,9 +125,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    container:
-      image: *container-image
-      options: --privileged
+    container: *container
     env: &build-env
       # When set to 1 the entrypoint script prints debug information.
       DEBUG: ${{ vars.ENTRY_DEBUG }}
@@ -192,7 +192,7 @@ jobs:
     timeout-minutes: *build-timeout
     container:
       image: *container-image
-      options: &container-options --privileged
+      options: *container-options
     env: *build-env
     steps:
       - name: Checkout repository
@@ -236,9 +236,7 @@ jobs:
     if: inputs.gw
     runs-on: *runs-on
     timeout-minutes: *build-timeout
-    container:
-      image: *container-image
-      options: *container-options
+    container: *container
     env: *build-env
     steps:
       - name: Checkout repository
@@ -259,9 +257,7 @@ jobs:
     if: inputs.mingw
     runs-on: *runs-on
     timeout-minutes: *build-timeout
-    container:
-      image: *container-image
-      options: *container-options
+    container: *container
     env: *build-env
     steps:
       - name: Checkout repository
@@ -282,9 +278,7 @@ jobs:
     if: inputs.msvc
     runs-on: *runs-on
     timeout-minutes: *build-timeout
-    container:
-      image: *container-image
-      options: *container-options
+    container: *container
     env: *build-env
     steps:
       - name: Checkout repository
