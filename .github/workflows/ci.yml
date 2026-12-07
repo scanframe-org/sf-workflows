@@ -32,9 +32,17 @@ name: "Project CI (Scanframe)"
         required: false
         default: 'none'
       docker-image:
-        description: 'Docker image used to run the build and deploy jobs in'
+        description: 'Docker base image used to run the build and deploy jobs in'
         type: string
-        required: true
+        required: false
+        default: 'avolphen/amd64-gnu-cpp:24.04'
+      # Qt version part for the Docker container image name or environment variable.
+      # When the base container image is like: avolphen/amd64-gnu-cpp:24.04
+      # Resulting in: <image-name>-<qt-version>
+      qt-version:
+        description: 'Qt Version'
+        type: string
+        default: 'none'
       matrix:
         description: >-
           JSON object with an 'include' list of toolchains to build. Each entry has the keys
@@ -84,10 +92,17 @@ jobs:
     runs-on: &runs-on ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: &build-timeout 120
     container: &build-container
-      image: &build-image ${{ inputs.docker-image }}
+      # Alternative: Let the environment variable SF_QT_VERSION take effect.
+      # image: &container-image ${{ inputs.docker-image }}
+      # Form the dedicated image name from the inputs including the qt-version when set.
+      image: &build-image "${{ inputs.docker-image }}\
+             ${{ inputs.qt-version != 'none' && format('-{0}', inputs.qt-version) || '' }}"
       options: --privileged
     env:
       DEBUG: ${{ vars.ENTRY_DEBUG }}
+      # Optional way to install Qt from the container image
+      # by downloading the needed versioned libraries.
+      SF_QT_VERSION: ${{ inputs.qt-version != 'none' && inputs.qt-version || '' }}
     steps:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
@@ -158,6 +173,10 @@ jobs:
         }') }}
     env: &nexus-env
       DEBUG: ${{ vars.ENTRY_DEBUG }}
+      # Optional way to install Qt from the container image
+      # by downloading the needed versioned libraries.
+      SF_QT_VERSION: ${{ inputs.qt-version != 'none' && inputs.qt-version || '' }}
+      # Nexus server variables to publish artifacts and reports.
       NEXUS_USER: ${{ vars.NEXUS_USER }}
       NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
       NEXUS_SERVER_URL: ${{ vars.NEXUS_SERVER_URL }}
