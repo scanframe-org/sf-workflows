@@ -19,55 +19,57 @@ name: "Project Manual Build (Scanframe)"
   workflow_call:
     inputs:
       gnu_coverage:
-        description: 'Run the GNU coverage build and report'
+        description: 'GNU coverage build and report'
         type: boolean
         required: false
         default: false
       gnu:
-        description: 'Build with GNU'
+        description: 'GNU: GNU x86_64 native'
         type: boolean
         required: false
         default: true
       ga:
-        description: 'Build with GA'
+        description: 'GA: GNU aarch64 cross'
         type: boolean
         required: false
         default: false
       gw:
-        description: 'Build with GW'
+        description: 'GW: MinGW x86_64 cross'
         type: boolean
         required: false
         default: false
       mingw:
-        description: 'Build with MinGW'
+        description: 'MinGW: MinGW x86_64 wine'
         type: boolean
         required: false
         default: false
       msvc:
-        description: 'Build with MSVC'
+        description: 'MSVC: MSVC x86_64 wine'
         type: boolean
         required: false
         default: false
-      build-type:
-        description: 'Build type selected by the caller'
-        type: string
-        required: false
-        default: 'release'
       # Flips argument to the 'build.py' script from '--workflow' to '-mb'.
       build-only:
         description: 'Build only, no testing and packaging'
         type: boolean
         default: true
-      docker-image:
-        description: 'Docker image or base image used to run the build jobs in'
+      # Determines the preset name build type part for the previous toolchain selections.
+      # like: <toolchain>-<build-type>
+      build-type:
+        description: 'Build-type selected by the caller'
         type: string
         required: false
-        default: 'avolphen/amd64-gnu-cpp:24.04'
+        default: 'release'
       qt-version:
         description: 'Qt version needed for the project'
         type: string
         required: false
         default: 'none'
+      docker-image:
+        description: 'Docker image or base image used to run the build jobs in'
+        type: string
+        required: false
+        default: 'avolphen/amd64-gnu-cpp:24.04'
       cmake-lib-args:
         description: 'Arguments passed to sf-cmake-lib.py'
         type: string

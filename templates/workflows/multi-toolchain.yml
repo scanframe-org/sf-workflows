@@ -10,27 +10,27 @@ name: Project Manual
     inputs:
       # Fixed preset for coverage builds: gnu-coverage
       gnu_coverage:
-        description: 'Toolchain GNU + coverage'
+        description: 'GNU coverage build and report'
         type: boolean
         default: false
       gnu:
-        description: 'Toolchain GNU'
+        description: 'GNU: GNU x86_64 native'
         type: boolean
         default: true
       ga:
-        description: 'Toolchain GA'
+        description: 'GA: GNU aarch64 cross'
         type: boolean
         default: false
       gw:
-        description: 'Toolchain GW'
+        description: 'GW: MinGW x86_64 cross'
         type: boolean
         default: false
       mingw:
-        description: 'Toolchain MinGW'
+        description: 'MinGW: MinGW x86_64 wine'
         type: boolean
         default: false
       msvc:
-        description: 'Toolchain MSVC'
+        description: 'MSVC: MSVC x86_64 wine'
         type: boolean
         default: false
       # Flips argument to the 'build.py' script from '--workflow' to '-mb'.
