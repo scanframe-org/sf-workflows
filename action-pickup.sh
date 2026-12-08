@@ -11,8 +11,8 @@ source "${script_dir}/inc/Miscellaneous.sh"
 ## Trap script exit with function.
 trap 'ScriptExit "${BASH_SOURCE}" "${BASH_LINENO}" "${BASH_COMMAND}"' EXIT
 
-#project_name=piper1-gpl
-project_name=sf-trial-devops
+project_name=piper1-gpl
+#project_name=sf-trial-devops
 container_name="runner"
 #image="avolphen/amd64-gnu-cpp:24.04"
 #image="nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0"
@@ -94,7 +94,7 @@ create_command() {
 
 # Check if the container exists.
 status="$(docker inspect --format '{{.State.Status}}' "${container_name}" 2>/dev/null)"
-WriteLog "# Status: ${status}"
+WriteLog "# Status (${project_name}): ${status}"
 
 if [[ $# -eq 0 ]]; then
 	cat <<EOD

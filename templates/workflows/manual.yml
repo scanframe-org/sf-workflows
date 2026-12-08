@@ -74,4 +74,3 @@ jobs:
       gnu_coverage: ${{ inputs.gnu_coverage }}
       cmake-lib-args: ${{ vars.SF_CMAKE_LIB_ARGS || '-- --embed' }}
       qt-version: ${{ inputs.qt-version }}
-

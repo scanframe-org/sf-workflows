@@ -99,7 +99,12 @@ jobs:
   # ------------------------------------------------------------------
   check-env:
     name: Check Environment
-    runs-on: ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    runs-on: >-
+      ${{
+        (vars.SF_RUNNER_LABELS == '' || vars.SF_RUNNER_LABELS == 'default')
+        && fromJSON('["ubuntu-latest"]')
+        || fromJSON(vars.SF_RUNNER_LABELS)
+      }}
     timeout-minutes: 120
     env:
       DEBUG: ${{ vars.ENTRY_DEBUG }}
@@ -138,7 +143,7 @@ jobs:
       # by downloading the needed versioned libraries.
       SF_QT_VERSION: ${{ inputs.qt-version != 'none' && inputs.qt-version || '' }}
       # Script argument for build.py.
-      SCRIPT_ARG:  ${{ format('{0}', inputs.build-only) == 'true' && '-mb' || '--workflow' }}
+      SCRIPT_ARG: ${{ format('{0}', inputs.build-only) == 'true' && '-mb' || '--workflow' }}
       # Nexus credentials and server URL for uploading created packages.
       NEXUS_USER: ${{ vars.NEXUS_USER }}
       NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
