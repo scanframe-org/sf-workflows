@@ -3,7 +3,7 @@
 # Copy this caller workflow into a project to enable manually dispatched builds.
 # The trigger and its inputs live here; the called workflow contains the build jobs.
 
-name: Project Manual
+name: Multi Toolchain
 
 "on":
   workflow_dispatch:
@@ -64,7 +64,7 @@ jobs:
       contents: read
       pull-requests: write
     # Replace the repository reference and pin the workflow to the desired release tag when appropriate.
-    uses: scanframe-org/sf-workflows/.github/workflows/manual.yml@latest
+    uses: scanframe-org/sf-workflows/.github/workflows/multi-toolchain.yml@latest
     secrets: inherit
     with:
       gnu: ${{ inputs.gnu }}
