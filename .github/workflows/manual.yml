@@ -222,7 +222,7 @@ jobs:
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
   ga:
-    name: GA Release/Debug
+    name: GA ${{ inputs.build-type }}, ${{ inputs.qt-version }}
     needs: check-env
     if: inputs.ga
     runs-on: *runs-on
@@ -245,7 +245,7 @@ jobs:
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
   gw:
-    name: GW Release/Debug
+    name: GW ${{ inputs.build-type }}, ${{ inputs.qt-version }}
     needs: check-env
     if: inputs.gw
     runs-on: *runs-on
@@ -266,7 +266,7 @@ jobs:
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
   mingw:
-    name: MinGW Release/Debug
+    name: MinGW ${{ inputs.build-type }}, ${{ inputs.qt-version }}
     needs: check-env
     if: inputs.mingw
     runs-on: *runs-on
@@ -287,7 +287,7 @@ jobs:
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
   msvc:
-    name: MSVC Release/Debug
+    name: MSVC ${{ inputs.build-type }}, ${{ inputs.qt-version }}
     needs: check-env
     if: inputs.msvc
     runs-on: *runs-on
