@@ -99,7 +99,7 @@ jobs:
   # ------------------------------------------------------------------
   check-env:
     name: Check Environment
-    runs-on: >-
+    runs-on: &runs-on >-
       ${{
         fromJSON(
           (vars.SF_RUNNER_LABELS == '' || vars.SF_RUNNER_LABELS == 'default')
@@ -132,7 +132,7 @@ jobs:
     name: GNU Coverage
     needs: check-env
     if: inputs.gnu_coverage
-    runs-on: &runs-on ${{ fromJSON(vars.SF_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    runs-on: *runs-on
     timeout-minutes: &build-timeout 120
     permissions:
       contents: read
