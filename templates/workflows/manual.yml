@@ -33,6 +33,11 @@ name: Project Manual
         description: 'Toolchain MSVC'
         type: boolean
         default: false
+      # Flips argument to the 'build.py' script from '--workflow' to '-mb'.
+      build-only:
+        description: 'Build only, no testing and packaging'
+        type: boolean
+        default: true
       # Determines the preset name build type part for the previous toolchain selections.
       # like: <toolchain>-<build_type>
       build_type:
@@ -64,7 +69,9 @@ jobs:
       gw: ${{ inputs.gw }}
       mingw: ${{ inputs.mingw }}
       msvc: ${{ inputs.msvc }}
+      build-only: ${{ inputs.build-only }}
       build_type: ${{ inputs.build_type }}
       gnu_coverage: ${{ inputs.gnu_coverage }}
       cmake-lib-args: ${{ vars.SF_CMAKE_LIB_ARGS || '-- --embed' }}
       qt-version: ${{ inputs.qt-version }}
+

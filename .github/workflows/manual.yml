@@ -53,6 +53,11 @@ name: "Project Manual Build (Scanframe)"
         type: string
         required: false
         default: 'release'
+      # Flips argument to the 'build.py' script from '--workflow' to '-mb'.
+      build-only:
+        description: 'Build only, no testing and packaging'
+        type: boolean
+        default: true
       docker-image:
         description: 'Docker image or base image used to run the build jobs in'
         type: string
@@ -132,6 +137,8 @@ jobs:
       # Optional way to install Qt from the container image
       # by downloading the needed versioned libraries.
       SF_QT_VERSION: ${{ inputs.qt-version != 'none' && inputs.qt-version || '' }}
+      # Script argument for build.py.
+      SCRIPT_ARG:  ${{ format('{0}', inputs.build-only) == 'true' && '-mb' || '--workflow' }}
       # Nexus credentials and server URL for uploading created packages.
       NEXUS_USER: ${{ vars.NEXUS_USER }}
       NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
@@ -162,7 +169,7 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
           job-name: gnu-coverage
-          build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "gnu-coverage"
+          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} gnu-coverage
           upload-binaries: 'false'
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4
@@ -203,7 +210,7 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
           job-name: gnu-${{ inputs.build_type }}
-          build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "gnu-${{ inputs.build_type }}"
+          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "gnu-${{ inputs.build_type }}"
           bin-dir: bin/lnx64
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
@@ -226,7 +233,7 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
           job-name: ga-${{ inputs.build_type }}
-          build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "ga-${{ inputs.build_type }}"
+          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "ga-${{ inputs.build_type }}"
           bin-dir: bin/lnx64
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
@@ -247,7 +254,7 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
           job-name: gw-${{ inputs.build_type }}
-          build-cmd: /home/user/bin/entrypoint.sh ./build.py native --verbose --workflow "gw-${{ inputs.build_type }}"
+          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "gw-${{ inputs.build_type }}"
           bin-dir: bin/win64
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
@@ -268,7 +275,7 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
           job-name: mingw-${{ inputs.build_type }}
-          build-cmd: /home/user/bin/entrypoint.sh ./build.py wine -- native --verbose --workflow "mingw-${{ inputs.build_type }}"
+          build-cmd: entrypoint.sh ./build.py wine -- native --verbose ${SCRIPT_ARG} "mingw-${{ inputs.build_type }}"
           bin-dir: bin/win64
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
@@ -289,6 +296,6 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
           job-name: msvc-${{ inputs.build_type }}
-          build-cmd: /home/user/bin/entrypoint.sh ./build.py wine -- native --verbose --workflow "msvc-${{ inputs.build_type }}"
+          build-cmd: entrypoint.sh ./build.py wine -- native --verbose ${SCRIPT_ARG} "msvc-${{ inputs.build_type }}"
           bin-dir: bin/win64
           pkg-dir: ${{ env.SF_DIR_PKG }}

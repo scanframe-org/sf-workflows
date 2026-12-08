@@ -91,7 +91,7 @@ runs:
             chmod +x sf-cmake-lib.py
             # Run the script with the passed arguments.
             echo "Running script at '${PWD}' with arguments: ${{ inputs.cmake-lib-args }}"
-            /home/user/bin/entrypoint.sh ./sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
+            entrypoint.sh ./sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
           else
             echo "::error::Failed to download the 'cmake/lib' installation script."
             exit 1

@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Re-attach to the runner job container on the host, creating it if it is missing.
-#
-# Usage:
-#   ./action-pickup.sh                        # open an interactive bash shell in the job container
-#   ./action-pickup.sh make test              # run a single command in the job workdir
-#   ACTION_CONTAINER=<id> ./action-pickup.sh  # select a specific container
+
 #set -euo pipefail
+
+# Script directory and repository root
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+script_name="$(basename "${BASH_SOURCE[0]}")"
+
+# Include WriteLog function.
+source "${script_dir}/inc/Miscellaneous.sh"
+## Trap script exit with function.
+trap 'ScriptExit "${BASH_SOURCE}" "${BASH_LINENO}" "${BASH_COMMAND}"' EXIT
 
 #project_name=piper1-gpl
 project_name=sf-trial-devops
@@ -80,16 +84,34 @@ create_command() {
 	# Workflow metadata files written by the runner.
 	add_mount /tmp/runner${suffix}/work/_temp/_github_workflow /github/workflow
 	# Call the special entrypoint setup script for GitHub workflows.
-	create_cmd+=(--entrypoint github-setup.sh)
+	#create_cmd+=(--entrypoint github-setup.sh)
+	create_cmd+=(--entrypoint tail)
 	# Add the image.
 	create_cmd+=("${image}")
+	# Add the arguments for 'tail'.
+	create_cmd+=(-f /dev/null)
 }
 
 # Check if the container exists.
 status="$(docker inspect --format '{{.State.Status}}' "${container_name}" 2>/dev/null)"
-echo "Status: ${status}"
+WriteLog "# Status: ${status}"
 
-if [[ $# -gt 0 ]]; then
+if [[ $# -eq 0 ]]; then
+	cat <<EOD
+Usage: ${script_name} <command> [<args...>]
+  Re-attach to the runner job container on the host, creating it if it is missing.
+
+  Commands:
+    create        Creates the container.
+    start         Starts the container.
+    kill          Kill any running the container.
+    remove        Delete the container.
+    status        Report the status of the container.
+    inspect       Get json content of the container.
+    run [<args>]  Rin command with arguments. Defaults to bash.
+
+EOD
+else
 	if [[ "$1" == "remove" ]]; then
 		docker rm "${container_name}"
 
@@ -111,21 +133,21 @@ if [[ $# -gt 0 ]]; then
 	elif [[ "$1" == "create" ]]; then
 
 		if [[ "${status}" != "" ]]; then
-			echo "Container already created."
+			WriteLog "# Container already created."
 		else
-			echo "Creating container: ${container_name}"
+			WriteLog "# Creating container: ${container_name}"
 			create_command
-			echo "Creation arguments: ${create_cmd[*]}"
+			WriteLog "# Creation arguments: ${create_cmd[*]}"
 			if "${create_cmd[@]}"; then
-				echo "Container created."
+				WriteLog "# Container created."
 			else
-				echo "Container creation failed!"
+				WriteLog "# Container creation failed!"
 			fi
 		fi
 
 	elif [[ "$1" == "start" ]]; then
 		if docker start "${container_name}"; then
-			echo "Container started...."
+			WriteLog "# Container started...."
 			sleep 5
 			docker inspect --format 'exit={{.State.ExitCode}} error={{.State.Error}}' "${container_name}"
 			docker logs "${container_name}"
@@ -133,7 +155,7 @@ if [[ $# -gt 0 ]]; then
 
 	elif [[ "$1" == "run" ]]; then
 		shift 1
-		echo "Executing in container:" "$@"
+		WriteLog "# Executing in container:" "$@"
 		if [[ $# -eq 0 ]]; then
 			exec docker exec -it -w "${workdir}" "${container_name}" bash
 		else

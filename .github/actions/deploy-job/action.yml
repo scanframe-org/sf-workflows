@@ -39,7 +39,7 @@ runs:
       run: |
         git config --global --add safe.directory '*'
         ls -l "${PKG_DIR}"
-        /home/user/bin/entrypoint.sh ./build.py publish --verbose \
+        entrypoint.sh ./build.py publish --verbose \
           "${PKG_DIR}/*.deb" \
           "${PKG_DIR}/*.exe" \
           "${PKG_DIR}/*.zip" \
