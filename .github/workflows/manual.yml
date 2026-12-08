@@ -199,7 +199,7 @@ jobs:
   # Each uses the selected build type in its workflow preset.
   # ------------------------------------------------------------------
   gnu:
-    name: GNU Release/Debug
+    name: GNU ${{ inputs.build-type }}, ${{ inputs.qt-version }}
     needs: check-env
     if: inputs.gnu
     runs-on: *runs-on
