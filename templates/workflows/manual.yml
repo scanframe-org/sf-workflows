@@ -39,8 +39,8 @@ name: Project Manual
         type: boolean
         default: true
       # Determines the preset name build type part for the previous toolchain selections.
-      # like: <toolchain>-<build_type>
-      build_type:
+      # like: <toolchain>-<build-type>
+      build-type:
         description: 'Build type'
         type: choice
         default: release
@@ -56,6 +56,9 @@ name: Project Manual
 
 jobs:
   manual:
+    name: >-
+      ${{ format('{0}', inputs.build-only) == 'true' && 'Build' || 'Workflow' }},
+      ${{ inputs.build-type }}, ${{ inputs.qt-version }}
     # A called workflow can not get more permissions than the caller grants.
     permissions:
       contents: read
@@ -70,7 +73,7 @@ jobs:
       mingw: ${{ inputs.mingw }}
       msvc: ${{ inputs.msvc }}
       build-only: ${{ inputs.build-only }}
-      build_type: ${{ inputs.build_type }}
+      build-type: ${{ inputs.build-type }}
       gnu_coverage: ${{ inputs.gnu_coverage }}
       cmake-lib-args: ${{ vars.SF_CMAKE_LIB_ARGS || '-- --embed' }}
       qt-version: ${{ inputs.qt-version }}

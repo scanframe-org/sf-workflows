@@ -48,7 +48,7 @@ name: "Project Manual Build (Scanframe)"
         type: boolean
         required: false
         default: false
-      build_type:
+      build-type:
         description: 'Build type selected by the caller'
         type: string
         required: false
@@ -126,7 +126,7 @@ jobs:
 
 
   # ------------------------------------------------------------------
-  # gnu-coverage: Optional coverage build using its fixed preset, independent of build_type.
+  # gnu-coverage: Optional coverage build using its fixed preset, independent of build-type.
   # ------------------------------------------------------------------
   gnu-coverage:
     name: GNU Coverage
@@ -216,8 +216,8 @@ jobs:
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
-          job-name: gnu-${{ inputs.build_type }}
-          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "gnu-${{ inputs.build_type }}"
+          job-name: gnu-${{ inputs.build-type }}
+          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "gnu-${{ inputs.build-type }}"
           bin-dir: bin/lnx64
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
@@ -239,8 +239,8 @@ jobs:
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
-          job-name: ga-${{ inputs.build_type }}
-          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "ga-${{ inputs.build_type }}"
+          job-name: ga-${{ inputs.build-type }}
+          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "ga-${{ inputs.build-type }}"
           bin-dir: bin/lnx64
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
@@ -260,8 +260,8 @@ jobs:
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
-          job-name: gw-${{ inputs.build_type }}
-          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "gw-${{ inputs.build_type }}"
+          job-name: gw-${{ inputs.build-type }}
+          build-cmd: entrypoint.sh ./build.py native --verbose ${SCRIPT_ARG} "gw-${{ inputs.build-type }}"
           bin-dir: bin/win64
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
@@ -281,8 +281,8 @@ jobs:
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
-          job-name: mingw-${{ inputs.build_type }}
-          build-cmd: entrypoint.sh ./build.py wine -- native --verbose ${SCRIPT_ARG} "mingw-${{ inputs.build_type }}"
+          job-name: mingw-${{ inputs.build-type }}
+          build-cmd: entrypoint.sh ./build.py wine -- native --verbose ${SCRIPT_ARG} "mingw-${{ inputs.build-type }}"
           bin-dir: bin/win64
           pkg-dir: ${{ env.SF_DIR_PKG }}
 
@@ -302,7 +302,7 @@ jobs:
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
-          job-name: msvc-${{ inputs.build_type }}
-          build-cmd: entrypoint.sh ./build.py wine -- native --verbose ${SCRIPT_ARG} "msvc-${{ inputs.build_type }}"
+          job-name: msvc-${{ inputs.build-type }}
+          build-cmd: entrypoint.sh ./build.py wine -- native --verbose ${SCRIPT_ARG} "msvc-${{ inputs.build-type }}"
           bin-dir: bin/win64
           pkg-dir: ${{ env.SF_DIR_PKG }}
