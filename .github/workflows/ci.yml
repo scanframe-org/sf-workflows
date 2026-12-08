@@ -274,8 +274,7 @@ jobs:
     runs-on: *runs-on
     timeout-minutes: 30
     # Deploying does not need the privileged option.
-    container:
-      image: *build-image
+    container: *build-container
     # Dynamic environment: 'staging' or 'stable' for release branch deploys; empty for develop.
     environment:
       name: ${{ (inputs.deploy != 'none' && inputs.deploy) || '' }}
