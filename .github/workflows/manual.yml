@@ -101,9 +101,11 @@ jobs:
     name: Check Environment
     runs-on: >-
       ${{
-        (vars.SF_RUNNER_LABELS == '' || vars.SF_RUNNER_LABELS == 'default')
-        && fromJSON('["ubuntu-latest"]')
-        || fromJSON(vars.SF_RUNNER_LABELS)
+        fromJSON(
+          (vars.SF_RUNNER_LABELS == '' || vars.SF_RUNNER_LABELS == 'default')
+          && '["ubuntu-latest"]'
+          || vars.SF_RUNNER_LABELS
+        )
       }}
     timeout-minutes: 120
     env:
