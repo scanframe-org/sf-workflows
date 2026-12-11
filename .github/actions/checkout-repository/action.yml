@@ -51,10 +51,10 @@ runs:
       env:
         CMAKE_LIB_BRANCH: ${{ inputs.cmake-lib-branch }}
       run: |
-        # Update cmake/lib submodule to a specific branch or tag if SF_CMAKE_LIB_BRANCH is set.
-        if [[ -n "${SF_CMAKE_LIB_BRANCH}" ]]; then
+        # Update 'cmake/lib' submodule to a specific branch or tag if 'CMAKE_LIB_BRANCH' is set.
+        if [[ -n "${CMAKE_LIB_BRANCH}" ]]; then
           # Prevent shell injection - validate branch name.
-          if [[ ! "${SF_CMAKE_LIB_BRANCH}" =~ ^[A-Za-z0-9._/][A-Za-z0-9._/-]*$ ]]; then
+          if [[ ! "${CMAKE_LIB_BRANCH}" =~ ^[A-Za-z0-9._/][A-Za-z0-9._/-]*$ ]]; then
             echo "Error: Invalid branch/tag name for 'cmake/lib': '${SF_CMAKE_LIB_BRANCH}'"
             exit 1
           fi
@@ -84,14 +84,11 @@ runs:
           # Download the script to install/embed the 'cmake/lib' library.
           #if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/bin/sf-cmake-lib.py; then
           if wget https://app.scanframe.com/export/sf-cmake-lib.py; then
-            # The installer runs as the build user and copies a pre-commit hook into .git/hooks.
-            chown -R "$(id -u user):$(id -g user)" .git/hooks
-            chmod -R u+rwX .git/hooks
             # Make the script executable.
             chmod +x sf-cmake-lib.py
             # Run the script with the passed arguments.
             echo "Running script at '${PWD}' with arguments: ${{ inputs.cmake-lib-args }}"
-            entrypoint.sh ./sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
+            ./sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
           else
             echo "::error::Failed to download the 'cmake/lib' installation script."
             exit 1
@@ -100,4 +97,7 @@ runs:
     - name: Restore workspace ownership
       if: always()
       shell: bash
-      run: chown -R "${CHECKOUT_WORKSPACE_OWNER}" "${GITHUB_WORKSPACE}"
+      run: |
+        chown -R "${CHECKOUT_WORKSPACE_OWNER}" "${GITHUB_WORKSPACE}"
+        chown -R "${CHECKOUT_WORKSPACE_OWNER}" .git/hooks
+        chmod -R u+rwX .git/hooks

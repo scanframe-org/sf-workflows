@@ -131,7 +131,7 @@ jobs:
   # gnu-coverage: Optional coverage build using its fixed preset, independent of build-type.
   # ------------------------------------------------------------------
   gnu-coverage:
-    name: GNU Coverage
+    name: GNU Coverage (native)
     needs: check-env
     if: inputs.gnu_coverage
     runs-on: *runs-on
