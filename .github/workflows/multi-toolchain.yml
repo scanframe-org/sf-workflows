@@ -140,14 +140,14 @@ jobs:
       contents: read
       pull-requests: write
     container: *container
-    env: &build-env
+    env:
       # When set to 1 the entrypoint script prints debug information.
       DEBUG: ${{ vars.ENTRY_DEBUG }}
       # Optional way to install Qt from the container image
       # by downloading the needed versioned libraries.
       SF_QT_VERSION: ${{ inputs.qt-version != 'none' && inputs.qt-version || '' }}
       # Script argument for build.py.
-      SCRIPT_ARG: ${{ format('{0}', inputs.build-only) == 'true' && '-mb' || '--workflow' }}
+      SCRIPT_ARG: ${{ format('{0}', inputs.build-only) == 'true' && '-mbt' || '--workflow' }}
       # Nexus credentials and server URL for uploading created packages.
       NEXUS_USER: ${{ vars.NEXUS_USER }}
       NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
@@ -209,7 +209,23 @@ jobs:
     container:
       image: *container-image
       options: *container-options
-    env: *build-env
+    env: &build-env
+      # When set to 1 the entrypoint script prints debug information.
+      DEBUG: ${{ vars.ENTRY_DEBUG }}
+      # Optional way to install Qt from the container image
+      # by downloading the needed versioned libraries.
+      SF_QT_VERSION: ${{ inputs.qt-version != 'none' && inputs.qt-version || '' }}
+      # Script argument for build.py.
+      SCRIPT_ARG: ${{ format('{0}', inputs.build-only) == 'true' && '-mb' || '--workflow' }}
+      # Nexus credentials and server URL for uploading created packages.
+      NEXUS_USER: ${{ vars.NEXUS_USER }}
+      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+      NEXUS_SERVER_URL: ${{ vars.NEXUS_SERVER_URL }}
+      NEXUS_APT_REPO: ${{ vars.NEXUS_APT_REPO }}
+      NEXUS_RAW_REPO: ${{ vars.NEXUS_RAW_REPO }}
+      NEXUS_RAW_SUBDIR: ${{ vars.NEXUS_RAW_SUBDIR }}
+      NEXUS_EXCHANGE_REPO: ${{ vars.NEXUS_EXCHANGE_REPO }}
+      NEXUS_WINGET_REFRESH: ${{ vars.NEXUS_WINGET_REFRESH }}
     steps:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
