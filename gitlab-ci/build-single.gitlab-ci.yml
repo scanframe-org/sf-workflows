@@ -48,10 +48,25 @@ stages:
       git fetch --unshallow
       # Checking again.
       if ! git describe --dirty; then
-        echo "Could not git describe and is probably missing a version tag!"
+        echo "ERROR: Could not git describe and is probably missing a version tag!"
         exit 1
       fi
     fi
+
+# Retrieves OS and Qt versions from the Docker image name.
+.image_versions: &image_versions
+  - |
+    if [[ "${SF_DOCKER_IMAGE}" =~ ^(.*/)?gnu-cpp:([0-9]+\.[0-9]+)(-([0-9]+\.[0-9]+\.[0-9]+))?$ ]]; then
+      SF_OS_VERSION="${BASH_REMATCH[2]}"
+      SF_QT_VERSION="${BASH_REMATCH[4]:-}"
+    else
+      echo "ERROR: Unrecognized Docker image: ${SF_DOCKER_IMAGE}"
+      exit 1
+    fi
+    # Just to be sure.
+    export SF_OS_VERSION SF_QT_VERSION
+    echo "OS version: '${SF_OS_VERSION}'"
+    echo "Qt version: '${SF_QT_VERSION}'"
 
 # Defaults for all jobs.
 default:
@@ -125,6 +140,8 @@ job-build:
         fi
       fi
   script:
+    # Retrieve the docker image versions which are propagated to the build script.
+    - *image_versions
     # The make stage needs tags for versioning of shared libraries and packaging.
     - *tags-script
     # Execute the build script to CMake the makefiles.
