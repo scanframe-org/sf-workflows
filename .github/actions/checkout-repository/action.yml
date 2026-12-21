@@ -82,6 +82,7 @@ runs:
         if [[ -d "cmake/lib" ]]; then
           echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
         else
+          REF="${CMAKE_LIB_BRANCH}"
           echo "::notice::Extracting directory 'cmake/lib' from tag '${REF}'."
           mkdir --parents cmake/lib
           wget -O- "https://codeload.github.com/scanframe-org/sf-cmake/tar.gz/refs/tags/${REF}" |

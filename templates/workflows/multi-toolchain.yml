@@ -1,5 +1,5 @@
 ---
-# Example for a Project Manual Build workflow.
+# Project Multi Toolchain manual build workflow.
 # Copy this caller workflow into a project to enable manually dispatched builds.
 # The trigger and its inputs live here; the called workflow contains the build jobs.
 

@@ -1,5 +1,5 @@
 ---
-# Example for a Project CI workflow.
+# Standard Project CI workflow.
 
 name: Project CI
 
