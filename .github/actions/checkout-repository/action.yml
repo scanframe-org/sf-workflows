@@ -16,7 +16,7 @@ inputs:
     required: false
     default: '0'
   cmake-lib-branch:
-    description: 'Branch to update the cmake/lib submodule to (empty to skip)'
+    description: 'Branch to update/download the cmake/lib submodule to (empty to skip)'
     required: false
     default: ''
   cmake-lib-args:
@@ -59,6 +59,7 @@ runs:
             exit 1
           fi
           REF="${CMAKE_LIB_BRANCH}"
+          # Check for existing Git submodule file.
           if [[ -f "cmake/lib/.git" ]]; then
             if git ls-remote --exit-code --heads origin "refs/heads/${REF}" >/dev/null 2>&1; then
               echo "::notice::Updating 'cmake/lib' to branch '${REF}'"
@@ -75,25 +76,20 @@ runs:
           fi
         fi
     - name: Create 'cmake/lib' directory when non-existing
-      if: inputs.cmake-lib-args != ''
+      if: inputs.cmake-lib-branch != '' && inputs.cmake-lib-branch != 'none' && inputs.cmake-lib-args != ''
       shell: bash
       run: |
         if [[ -d "cmake/lib" ]]; then
           echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
         else
-          # Download the script to install/embed the 'cmake/lib' library.
-          #if wget https://raw.githubusercontent.com/scanframe-org/sf-cmake/refs/tags/latest/bin/sf-cmake-lib.py; then
-          if wget https://app.scanframe.com/export/sf-cmake-lib.py; then
-            # Make the script executable.
-            chmod +x sf-cmake-lib.py
-            # Run the script with the passed arguments.
-            echo "Running script at '${PWD}' with arguments: ${{ inputs.cmake-lib-args }}"
-            ./sf-cmake-lib.py ${{ inputs.cmake-lib-args }}
-          else
-            echo "::error::Failed to download the 'cmake/lib' installation script."
-            exit 1
-          fi
+          echo "::notice::Extracting directory 'cmake/lib' from tag '${REF}'."
+          mkdir --parents cmake/lib
+          wget -O- "https://codeload.github.com/scanframe-org/sf-cmake/tar.gz/refs/tags/${REF}" |
+            tar -xz --strip-components=1 -C cmake/lib
+          ln --symbolic cmake/lib/bin/build.py
+          ./build.py project ${{ inputs.cmake-lib-args }}
         fi
+
     - name: Restore workspace ownership
       if: always()
       shell: bash

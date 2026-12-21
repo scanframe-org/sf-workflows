@@ -3,10 +3,12 @@
 
 name: Project CI
 
-# Cancel in-progress runs on the same ref when there is a new commit.
-# This must be in the caller. In the called workflow it would cancel itself.
+# Cancel in-progress runs for the same branch across push and PR events.
+# Keep fork PRs isolated, and define concurrency in the caller to avoid cancelling the called workflow itself.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: >-
+    ${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name ||
+    github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 "on":
@@ -24,6 +26,14 @@ concurrency:
         type: choice
         default: none
         options: [none, staging, stable]
+      # Qt version part for the Docker container image name or environment variable.
+      # When the base container image is like: avolphen/amd64-gnu-cpp:24.04
+      # Resulting in: <image-name>-<qt-version>
+      qt-version:
+        description: 'Qt Version'
+        type: choice
+        options: ['none', '6.12.0', '6.10.3', '6.10.1']
+        default: '6.12.0'
 jobs:
   ci:
     # A called workflow can not get more permissions than the caller grants.
@@ -38,8 +48,10 @@ jobs:
       # Qt version part for the Docker container image name or environment variable.
       # When the base container image is like: avolphen/amd64-gnu-cpp:24.04
       # Resulting in: <image-name>-<qt-version>
-      qt-version: '6.12.0'
+      qt-version: ${{ inputs.qt-version || '6.12.0' }}
       # Allow the repository to define a matrix of build configurations.
       matrix: ${{ vars.SF_BUILD_MATRIX || '' }}
       # Allow the repository to pin the cmake/lib submodule to a specific branch.
       cmake-lib-branch: ${{ vars.SF_CMAKE_LIB_BRANCH || 'latest' }}
+      # Arguments to the build.py and project subcommand (empty to skip).
+      cmake-lib-args: --embed --qt

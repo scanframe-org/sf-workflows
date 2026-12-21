@@ -183,7 +183,7 @@ git tag -f v1 && git push -f origin v1
 
 ### Manual builds
 
-Copy [`templates/workflows/manual.yml`](../templates/workflows/manual.yml) to `.github/workflows/manual.yml` in a
+Copy [`templates/workflows/multi-toolchain.yml`](../templates/workflows/multi-toolchain.yml) to `.github/workflows/multi-toolchain.yml` in a
 project.
 It exposes only the `workflow_dispatch` trigger, so builds run only when a user starts them from the Actions page or
 API.

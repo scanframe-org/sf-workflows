@@ -55,6 +55,12 @@ name: "Project CI (Scanframe)"
         type: string
         required: false
         default: ''
+      cmake-lib-args:
+        description: 'Arguments passed to build.py and project subcommand (empty to skip)'
+        type: string
+        required: false
+        default: ''
+
     secrets:
       NEXUS_PASSWORD:
         description: "Nexus account password for uploading packages."
@@ -93,9 +99,9 @@ jobs:
     timeout-minutes: &build-timeout 120
     container: &build-container
       # Alternative: Let the environment variable SF_QT_VERSION take effect.
-      # image: &container-image ${{ inputs.docker-image }}
+      # image: &build-image ${{ inputs.docker-image }}
       # Form the dedicated image name from the inputs including the qt-version when set.
-      image: &build-image "${{ inputs.docker-image }}\
+      image: "${{ inputs.docker-image }}\
              ${{ inputs.qt-version != 'none' && format('-{0}', inputs.qt-version) || '' }}"
       options: --privileged
     env:
@@ -107,7 +113,8 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: ${{ inputs.cmake-lib-branch }}
+          cmake-lib-branch: &cmake-lib-branch ${{ inputs.cmake-lib-branch }}
+          cmake-lib-args: &cmake-lib-args ${{ inputs.cmake-lib-args }}
       - name: Print environment
         run: |
           echo "Working Directory=$(pwd)"
@@ -191,7 +198,8 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
           fetch-depth: '0'
-          cmake-lib-branch: ${{ inputs.cmake-lib-branch }}
+          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
         with:
@@ -222,7 +230,8 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
           fetch-depth: '0'
-          cmake-lib-branch: ${{ inputs.cmake-lib-branch }}
+          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-args: *cmake-lib-args
       - name: Prepare output directories for the build user
         shell: bash
         run: |
@@ -283,7 +292,8 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: ${{ inputs.cmake-lib-branch }}
+          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-args: *cmake-lib-args
       - name: Deploy
         uses: scanframe-org/sf-workflows/.github/actions/deploy-job@latest
         with:
