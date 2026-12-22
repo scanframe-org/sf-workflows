@@ -123,7 +123,7 @@ check-env:
         set -e -o pipefail
         if [[ -d "cmake/lib" ]]; then
           echo "Directory 'cmake/lib' already exists, skipping installation."
-        elif [[  -n "${SF_CMAKE_LIB_ARGS|-}" ]]; then
+        elif [[  -n "${SF_CMAKE_LIB_ARGS:-}" ]]; then
           echo "Subcommand arguments not set, skipping 'cmake/lib' installation."
         else
           echo "Extracting directory 'cmake/lib' from tag '${REF}'."
@@ -131,7 +131,7 @@ check-env:
           wget -O- https://git.scanframe.com/library/cmake-lib/-/archive/${REF}/cmake-lib-${REF}.tar.gz |
             tar -xz --strip-components=1 -C cmake/lib
           ln --symbolic cmake/lib/bin/build.py
-          read -r -a arguments <<< "${SF_CMAKE_LIB_ARGS:-}"
+          read -r -a arguments <<< "${SF_CMAKE_LIB_ARGS}"
           ./build.py project "${arguments[@]}"
         fi
       fi
