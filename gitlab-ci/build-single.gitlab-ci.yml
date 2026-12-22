@@ -149,8 +149,8 @@ job-build:
         set -e -o pipefail
         if [[ -d "cmake/lib" ]]; then
           echo "Directory 'cmake/lib' already exists, skipping installation."
-        elif [[ -n "${SF_CMAKE_LIB_ARGS}" ]]; then
-          echo "Subcommand arguments '${SF_CMAKE_LIB_ARGS}' not set, skipping 'cmake/lib' extraction of tag '${REF}'."
+        elif [[ -z "${SF_CMAKE_LIB_ARGS}" ]]; then
+          echo "Subcommand arguments not set, skipping 'cmake/lib' extraction of tag '${REF}'."
         else
           echo "Extracting directory 'cmake/lib' from tag '${REF}'."
           mkdir --parents cmake/lib
