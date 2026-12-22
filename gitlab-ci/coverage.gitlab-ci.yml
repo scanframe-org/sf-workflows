@@ -91,8 +91,6 @@ job-coverage:
   before_script: |
       echo "Working Directory=$(pwd)"
       echo "Environment Dump" && printenv | sort
-      echo "SF_CMAKE_LIB_TAG: ${SF_CMAKE_LIB_TAG}"
-      echo "SF_CMAKE_LIB_ARGS: ${SF_CMAKE_LIB_ARGS}"
       # Update cmake/lib submodule to a specific branch if SF_CMAKE_LIB_TAG is set.
       REF="${SF_CMAKE_LIB_TAG}"
       # Update 'cmake/lib' submodule to a specific Git tag if REF is set.
@@ -116,13 +114,13 @@ job-coverage:
             exit 1
           fi
         else
-          echo "::notice::Submodule directory 'cmake/lib' is not initialized. Skipping update to '${REF}'."
+          echo "Submodule directory 'cmake/lib' is not initialized. Skipping update to '${REF}'."
         fi
         # Extract 'cmake/lib' source archive from a specific Git when the tag is set.
         set -e -o pipefail
         if [[ -d "cmake/lib" ]]; then
           echo "Directory 'cmake/lib' already exists, skipping installation."
-        elif [[  -n "${SF_CMAKE_LIB_ARGS:-}" ]]; then
+        elif [[ -n "${SF_CMAKE_LIB_ARGS}" ]]; then
           echo "Subcommand arguments not set, skipping 'cmake/lib' installation."
         else
           echo "Extracting directory 'cmake/lib' from tag '${REF}'."
