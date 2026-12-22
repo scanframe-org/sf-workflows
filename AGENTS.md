@@ -242,6 +242,8 @@ Due to passing arguments for the applications in `ctest` using the command line 
 Limit the lower CMake version in the range in file [./CMakeLists.txt](../../../doc/CMakeLists.txt)(:1) to version
 **4.2**.
 
+---
+
 ### ⚠️ 2: Formatting Checking
 
 #### 🔎 Observation
@@ -257,6 +259,8 @@ Add a bash script link to [check-format.sh](cmake/lib/bin/check-format.sh) and a
 #### ✅ Remediation
 
 Change the formatting to match the current company standard using the `checkformat` script.
+
+---
 
 ## 👀 2026-10-14T13:08 Detail: Your-name
 

@@ -4,8 +4,10 @@
 variables:
   # Make Git clone the submodules as well.
   GIT_SUBMODULE_STRATEGY: recursive
-  # Branch to update the cmake/lib submodule to (empty to skip).
-  SF_CMAKE_LIB_BRANCH: ""
+  # Tag to update the 'cmake/lib' submodule to (empty to skip).
+  SF_CMAKE_LIB_TAG: "latest"
+  # Tag to update the 'cmake/lib' submodule to (empty to skip).
+  SF_CMAKE_LIB_ARGS: "--embed"
   # Tags for runner selection.
   SF_TARGET_ARCH: "amd64"
   SF_TARGET_OS: "linux"
@@ -87,14 +89,58 @@ default:
 # Reports the environment variables for debugging.
 check-env:
   stage: check
-  script:
-    - echo "Working Directory=$(pwd)"
-    # Print all environment variables sorted to make it easier to find.
-    - echo "Environment Dump" && printenv | sort
+  before_script:
+    - 'echo "Working Directory=$(pwd)" && echo "Environment Dump" && printenv | sort'
+    - |
+      # Update cmake/lib submodule to a specific branch if SF_CMAKE_LIB_TAG is set.
+      REF="${SF_CMAKE_LIB_TAG}"
+      # Update 'cmake/lib' submodule to a specific Git tag if REF is set.
+      if [[ -n "${REF}" ]]; then
+        # Validate the tag name using Git's reference naming rules.
+        if ! git check-ref-format "refs/tags/${REF}"; then
+          echo "Invalid Git tag name for 'cmake/lib': '${REF}'"
+          exit 1
+        fi
+        # Check whether the submodule is initialized (.git can be a file or directory).
+        if [[ -e "cmake/lib/.git" ]]; then
+          echo "Updating 'cmake/lib' to tag '${REF}'"
+          # Fetch the requested tag into FETCH_HEAD (supports lightweight and annotated tags).
+          if ! git -C cmake/lib fetch --no-tags origin "refs/tags/${REF}"; then
+            echo "Unable to fetch tag '${REF}' for 'cmake/lib'"
+            exit 1
+          fi
+          # Check out the tag's commit in detached HEAD mode.
+          if ! git -C cmake/lib checkout --detach FETCH_HEAD; then
+            echo "Unable to checkout tag '${REF}' for 'cmake/lib'"
+            exit 1
+          fi
+        else
+          echo "::notice::Submodule directory 'cmake/lib' is not initialized. Skipping update to '${REF}'."
+        fi
+        # Extract 'cmake/lib' source archive from a specific Git when the tag is set.
+        set -e -o pipefail
+        if [[ -d "cmake/lib" ]]; then
+          echo "Directory 'cmake/lib' already exists, skipping installation."
+        elif [[  -n "${SF_CMAKE_LIB_ARGS|-}" ]]; then
+          echo "Subcommand arguments not set, skipping 'cmake/lib' installation."
+        else
+          echo "Extracting directory 'cmake/lib' from tag '${REF}'."
+          mkdir --parents cmake/lib
+          wget -O- https://git.scanframe.com/library/cmake-lib/-/archive/${REF}/cmake-lib-${REF}.tar.gz |
+            tar -xz --strip-components=1 -C cmake/lib
+          ln --symbolic cmake/lib/bin/build.py
+          read -r -a arguments <<< "${SF_CMAKE_LIB_ARGS:-}"
+          ./build.py project "${arguments[@]}"
+        fi
+      fi
+  script: |
+    echo "Working Directory=$(pwd)"
     # Prevent error when fetching using 'check-format.sh'.
-    - git config --global --add safe.directory '*'
+    git config --global --add safe.directory '*'
     # Check the formatting of the code.
-    - if [[ -f check-format.sh ]]; then ./check-format.sh; fi
+    if [[ -f check-format.sh ]]; then
+      ./check-format.sh;
+    fi
 
 # Does a cache and artifact check.
 cache-test:

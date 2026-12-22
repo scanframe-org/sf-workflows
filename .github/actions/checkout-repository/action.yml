@@ -15,8 +15,8 @@ inputs:
     description: 'Number of commits to fetch (0 for full history)'
     required: false
     default: '0'
-  cmake-lib-branch:
-    description: 'Branch to update/download the cmake/lib submodule to (empty to skip)'
+  cmake-lib-tag:
+    description: 'Tag to update/download the cmake/lib submodule to (empty to skip)'
     required: false
     default: ''
   cmake-lib-args:
@@ -45,52 +45,58 @@ runs:
         echo "Environment Dump"
         printenv | sort
     - name: Update 'cmake/lib' submodule
-      # Ignore when CMAKE_LIB_BRANCH is empty or "none".
-      if: inputs.cmake-lib-branch != '' && inputs.cmake-lib-branch != 'none'
+      # Ignore when the tag name is empty or "none".
+      if: inputs.cmake-lib-tag != '' && inputs.cmake-lib-tag != 'none'
       shell: bash
       env:
-        CMAKE_LIB_BRANCH: ${{ inputs.cmake-lib-branch }}
+        REF: ${{ inputs.cmake-lib-tag }}
       run: |
-        # Update 'cmake/lib' submodule to a specific branch or tag if 'CMAKE_LIB_BRANCH' is set.
-        if [[ -n "${CMAKE_LIB_BRANCH}" ]]; then
-          # Prevent shell injection - validate branch name.
-          if [[ ! "${CMAKE_LIB_BRANCH}" =~ ^[A-Za-z0-9._/][A-Za-z0-9._/-]*$ ]]; then
-            echo "Error: Invalid branch/tag name for 'cmake/lib': '${SF_CMAKE_LIB_BRANCH}'"
+        # Update 'cmake/lib' submodule to a specific Git tag if REF is set.
+        if [[ -n "${REF}" ]]; then
+          # Validate the tag name using Git's reference naming rules.
+          if ! git check-ref-format "refs/tags/${REF}"; then
+            echo "::error::Invalid Git tag name for 'cmake/lib': '${REF}'"
             exit 1
           fi
-          # Check for existing Git submodule file.
-          if [[ -f "cmake/lib/.git" ]]; then
-            if git ls-remote --exit-code --heads origin "refs/heads/${CMAKE_LIB_BRANCH}" >/dev/null 2>&1; then
-              echo "::notice::Updating 'cmake/lib' to branch '${CMAKE_LIB_BRANCH}'"
-              git -C cmake/lib fetch origin "refs/heads/${CMAKE_LIB_BRANCH}:refs/remotes/origin/${CMAKE_LIB_BRANCH}"
-              git config -f .gitmodules submodule.cmake/lib.branch "${CMAKE_LIB_BRANCH}"
-              git submodule update --init --remote -- cmake/lib
-            else
-              echo "::notice::Updating 'cmake/lib' to tag '${CMAKE_LIB_BRANCH}'"
-              git -C cmake/lib fetch origin "refs/tags/${CMAKE_LIB_BRANCH}:refs/tags/${CMAKE_LIB_BRANCH}"
-              git -C cmake/lib checkout --detach "refs/tags/${CMAKE_LIB_BRANCH}"
+          # Check whether the submodule is initialized (.git can be a file or directory).
+          if [[ -e "cmake/lib/.git" ]]; then
+            echo "::notice::Updating 'cmake/lib' to tag '${REF}'"
+            # Fetch the requested tag into FETCH_HEAD (supports lightweight and annotated tags).
+            if ! git -C cmake/lib fetch --no-tags origin "refs/tags/${REF}"; then
+              echo "::error::Unable to fetch tag '${REF}' for 'cmake/lib'"
+              exit 1
+            fi
+            # Check out the tag's commit in detached HEAD mode.
+            if ! git -C cmake/lib checkout --detach FETCH_HEAD; then
+              echo "::error::Unable to checkout tag '${REF}' for 'cmake/lib'"
+              exit 1
             fi
           else
-            echo "::notice::Submodule directory 'cmake/lib' not found. Skipping update to '${CMAKE_LIB_BRANCH}'."
+            echo "::notice::Submodule directory 'cmake/lib' is not initialized. Skipping update to '${REF}'."
           fi
         fi
     - name: Create 'cmake/lib' directory when non-existing
-      if: inputs.cmake-lib-branch != '' && inputs.cmake-lib-branch != 'none' && inputs.cmake-lib-args != ''
+      if: inputs.cmake-lib-tag != '' && inputs.cmake-lib-tag != 'none' && inputs.cmake-lib-args != ''
       shell: bash
       env:
-        CMAKE_LIB_BRANCH: ${{ inputs.cmake-lib-branch }}
+        REF: ${{ inputs.cmake-lib-tag }}
+        ARGS: ${{ inputs.cmake-lib-args }}
       run: |
-        if [[ -d "cmake/lib" ]]; then
-          echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
-        else
-          echo "::notice::Extracting directory 'cmake/lib' from tag '${CMAKE_LIB_BRANCH}'."
-          mkdir --parents cmake/lib
-          wget -O- "https://codeload.github.com/scanframe-org/sf-cmake/tar.gz/refs/tags/${CMAKE_LIB_BRANCH}" |
-            tar -xz --strip-components=1 -C cmake/lib
-          ln --symbolic cmake/lib/bin/build.py
-          ./build.py project ${{ inputs.cmake-lib-args }}
+        # Extract 'cmake/lib' source archive from a specific Git tag if REF is set.
+        set -e -o pipefail
+        if [[ -n "${REF}" ]]; then
+          if [[ -d "cmake/lib" ]]; then
+            echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
+          else
+            echo "::notice::Extracting directory 'cmake/lib' from tag '${REF}'."
+            mkdir --parents cmake/lib
+            wget -O- "https://codeload.github.com/scanframe-org/sf-cmake/tar.gz/refs/tags/${REF}" |
+              tar -xz --strip-components=1 -C cmake/lib
+            ln --symbolic --no-dereference cmake/lib/bin/build.py
+            read -r -a arguments <<< "${ARGS}"
+            ./build.py project "${arguments[@]}"
+          fi
         fi
-
     - name: Restore workspace ownership
       if: always()
       shell: bash

@@ -4,6 +4,10 @@ variables:
   # Logger tag value.
   # SF_TARGET_ARCH: "amd64"
   # SF_TARGET_OS: "linux"
+  # Tag to update the 'cmake/lib' submodule to (empty to skip).
+  # SF_CMAKE_LIB_TAG: "latest"
+  # Tag to update the 'cmake/lib' submodule to (empty to skip).
+  # SF_CMAKE_LIB_ARGS: "--embed"
   # Directory for generated packages.
   # SF_DIR_PKG: "bin/pkg"
   # CMake toolchain the preset-name with.
@@ -116,27 +120,45 @@ job-build:
   before_script:
     - 'echo "Working Directory=$(pwd)" && echo "Environment Dump" && printenv | sort'
     - |
-      # Update cmake/lib submodule to a specific branch/tag if SF_CMAKE_LIB_BRANCH is set.
-      if [[ -n "${SF_CMAKE_LIB_BRANCH}" ]]; then
-        # Prevent shell injection - validate branch name.
-        if [[ ! "${SF_CMAKE_LIB_BRANCH}" =~ ^[A-Za-z0-9._/][A-Za-z0-9._/-]*$ ]]; then
-          echo "Error: Invalid branch/tag name for 'cmake/lib': '${SF_CMAKE_LIB_BRANCH}'"
+      # Update cmake/lib submodule to a specific branch if SF_CMAKE_LIB_TAG is set.
+      REF="${SF_CMAKE_LIB_TAG}"
+      # Update 'cmake/lib' submodule to a specific Git tag if REF is set.
+      if [[ -n "${REF}" ]]; then
+        # Validate the tag name using Git's reference naming rules.
+        if ! git check-ref-format "refs/tags/${REF}"; then
+          echo "Invalid Git tag name for 'cmake/lib': '${REF}'"
           exit 1
         fi
-        REF="${CMAKE_LIB_BRANCH}"
-        if [[ -f "cmake/lib/.git" ]]; then
-          if git ls-remote --exit-code --heads origin "refs/heads/${REF}" >/dev/null 2>&1; then
-            echo "# Updating 'cmake/lib' to branch '${REF}'"
-            git -C cmake/lib fetch origin "refs/heads/${REF}:refs/remotes/origin/${REF}"
-            git config -f .gitmodules submodule.cmake/lib.branch "${REF}"
-            git submodule update --init --remote -- cmake/lib
-          else
-            echo "# Updating 'cmake/lib' to tag '${REF}'"
-            git -C cmake/lib fetch origin "refs/tags/${REF}:refs/tags/${REF}"
-            git -C cmake/lib checkout --detach "refs/tags/${REF}"
+        # Check whether the submodule is initialized (.git can be a file or directory).
+        if [[ -e "cmake/lib/.git" ]]; then
+          echo "Updating 'cmake/lib' to tag '${REF}'"
+          # Fetch the requested tag into FETCH_HEAD (supports lightweight and annotated tags).
+          if ! git -C cmake/lib fetch --no-tags origin "refs/tags/${REF}"; then
+            echo "Unable to fetch tag '${REF}' for 'cmake/lib'"
+            exit 1
+          fi
+          # Check out the tag's commit in detached HEAD mode.
+          if ! git -C cmake/lib checkout --detach FETCH_HEAD; then
+            echo "Unable to checkout tag '${REF}' for 'cmake/lib'"
+            exit 1
           fi
         else
-          echo "::notice::Submodule directory 'cmake/lib' not found. Skipping update to '${REF}'."
+          echo "::notice::Submodule directory 'cmake/lib' is not initialized. Skipping update to '${REF}'."
+        fi
+        # Extract 'cmake/lib' source archive from a specific Git when the tag is set.
+        set -e -o pipefail
+        if [[ -d "cmake/lib" ]]; then
+          echo "Directory 'cmake/lib' already exists, skipping installation."
+        elif [[  -n "${SF_CMAKE_LIB_ARGS|-}" ]]; then
+          echo "Subcommand arguments not set, skipping 'cmake/lib' installation."
+        else
+          echo "Extracting directory 'cmake/lib' from tag '${REF}'."
+          mkdir --parents cmake/lib
+          wget -O- https://git.scanframe.com/library/cmake-lib/-/archive/${REF}/cmake-lib-${REF}.tar.gz |
+            tar -xz --strip-components=1 -C cmake/lib
+          ln --symbolic cmake/lib/bin/build.py
+          read -r -a arguments <<< "${SF_CMAKE_LIB_ARGS:-}"
+          ./build.py project "${arguments[@]}"
         fi
       fi
   script:

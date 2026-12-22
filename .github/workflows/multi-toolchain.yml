@@ -70,8 +70,13 @@ name: "Project Manual Build (Scanframe)"
         type: string
         required: false
         default: 'avolphen/amd64-gnu-cpp:24.04'
+      cmake-lib-tag:
+        description: 'Tag to update the cmake/lib submodule to (empty to skip)'
+        type: string
+        required: false
+        default: ''
       cmake-lib-branch:
-        description: 'Branch to update the cmake/lib submodule to (empty to skip)'
+        description: 'Backwards compatibility entry for "cmake-lib-tag"'
         type: string
         required: false
         default: ''
@@ -128,7 +133,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: &cmake-lib-branch ${{ inputs.cmake-lib-branch }}
+          cmake-lib-tag: &cmake-lib-tag ${{ inputs.cmake-lib-tag || inputs.cmake-lib-branch }}
           cmake-lib-args: &cmake-lib-args ${{ inputs.cmake-lib-args }}
 
 
@@ -166,7 +171,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Prepare output directories for the build user
         run: |
@@ -236,7 +241,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
@@ -260,7 +265,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
@@ -282,7 +287,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
@@ -304,7 +309,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
@@ -326,7 +331,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest

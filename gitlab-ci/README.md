@@ -34,7 +34,7 @@ and add this list of variables needed for the pipeline to execute the pipelines.
 | SF_PROJECT_TOKEN    | &lt;project-token&gt;       | *       | Project token with access to API.                                      |
 | SF_RELEASE_BRANCH   | main                        | *       | Branch to which the deploy stage is executable.                        |
 | SF_SIGNAL           | &lt;empty-by-default&gt;    | *       | Signal for testing a pipeline with values 'test', 'deploy' and 'skip'. |
-| SF_CMAKE_LIB_BRANCH | &lt;branch-name&gt;         | *       | Branch to update the `cmake/lib` submodule to (empty to skip).         |
+| SF_CMAKE_LIB_TAG | &lt;tag-name&gt;         | *       | Tag to update the `cmake/lib` submodule to (empty to skip).         |
 
 > Make sure the **NEXUS_PASSWORD** and **SF_PROJECT_TOKEN** are masked for security reasons.
 

@@ -51,7 +51,7 @@ name: "Project CI (Scanframe)"
         required: false
         default: ''
       cmake-lib-branch:
-        description: 'Branch to update the cmake/lib submodule to (empty to skip)'
+        description: 'Tag to update the cmake/lib submodule to (empty to skip)'
         type: string
         required: false
         default: ''
