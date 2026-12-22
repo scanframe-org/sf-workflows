@@ -17,7 +17,7 @@ workflow to integrate the full pipeline, including automatic and manual deployme
 The [`templates/workflows/ci.yml`](templates/workflows/ci.yml) file is a ready-to-use caller workflow
 that you can copy into your project's `.github/workflows/` directory. It calls the reusable workflow
 from this repository and passes the necessary inputs and secrets. After copying, adjust the
-`docker-image`, `matrix`, and `cmake-lib-branch` parameters as needed for your project.
+`docker-image`, `matrix`, and `cmake-lib-tag` parameters as needed for your project.
 
 ### [Self-Hosted GitHub Runner](docker/github/README.md)
 

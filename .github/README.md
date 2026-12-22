@@ -21,7 +21,6 @@ The pipeline is the equivalent of the GitLab pipeline in `gitlab-ci/` without th
 | `deploy-staging` | Manual deploy from the release branch (environment `staging`).                                                                                                                                              |
 | `deploy-stable`  | Manual deploy from the release branch (environment `stable`).                                                                                                                                               |
 
-
 **Architecture Diagram**
 
 ```mermaid
@@ -46,51 +45,15 @@ The pipeline relies on this contract in the calling project:
 - Optionally `check-format.sh` in the root, which is executed when it exists.
 - Git version tags, since the build runs `git describe`. The build jobs check out the full history including tags.
 - Build output in `bin/pkg` (packages) and `bin/gcov` (coverage `report.*`) and binaries in the `bin-dir` of the matrix.
-- A `cmake/lib` git submodule, only when the `cmake-lib-branch` input is used. Without it the branch update step is
+- A `cmake/lib` git submodule, only when the `cmake-lib-tag` input is used. Without it the branch update step is
   skipped.
 
 #### 2. Caller workflow
 
 Add `.github/workflows/ci.yml` to the project. Replace `<owner>/<central-repo>` with the location of this repository.
 
-```yaml
-name: CI
-
-# Cancel in-progress runs on the same ref when there is a new commit.
-# This must be in the caller. In the called workflow it would cancel itself.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-on:
-  push:
-    branches: [ '**' ]
-  pull_request:
-  workflow_dispatch:
-    inputs:
-      skip_build:
-        description: 'Skip build and beyond'
-        type: boolean
-        default: false
-      deploy:
-        description: 'Manual deploy of the packages (only from the release branch)'
-        type: choice
-        default: none
-        options: [ none, staging, stable ]
-
-jobs:
-  ci:
-    # A called workflow can not get more permissions than the caller grants.
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: <owner>/<central-repo>/.github/workflows/ci.yml@main
-    secrets: inherit
-    with:
-      skip_build: ${{ github.event_name == 'push' || inputs.skip_build }}
-      deploy: ${{ inputs.deploy || 'none' }}
-      docker-image: 'nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0'
-```
+See template file [ci.yml](../templates/workflows/ci.yml) and [multi-toolchain.yml](../templates/workflows/multi-toolchain.yml)
+to put in the caller workflow of the actual repository.
 
 The triggers, the `skip_build` and `deploy` choice inputs, and `concurrency` live in the caller, because only the
 triggers of the caller start a run.
@@ -99,15 +62,17 @@ triggers of the caller start a run.
 
 All inputs have defaults reproducing the standard pipeline, so overriding them is optional.
 
-| Input              | Type    | Default                                          | Description                                                                                                                                          |
-|--------------------|---------|--------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `skip_build`       | boolean | `false`                                          | When `true`, skips the build and all downstream jobs. Push events automatically set this to `true`.                                                  |
-| `deploy`           | string  | `none`                                           | `none`, `staging` or `stable`. Manual deploy from the release branch.                                                                                |
-| `docker-image`     | string  | `nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0` | Container image the jobs run in.                                                                                                                     |
-| `matrix`           | string  | gnu, gw, ga and msvc                             | JSON object with an `include` list of toolchains.                                                                                                    |
-| `coverage`         | boolean | `true`                                           | Enables the `linux-gcov` job.                                                                                                                        |
-| `release-branch`   | string  | empty                                            | Release branch. Falls back to variable `SF_RELEASE_BRANCH`, then `main`.                                                                             |
-| `cmake-lib-branch` | string  | empty                                            | Branch to update the `cmake/lib` submodule to. Empty skips the update. Intended for temporary testing. Falls back to variable `SF_CMAKE_LIB_BRANCH`. |
+| Input            | Type    | Default                        | Description                                                                                                                      |
+|------------------|---------|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `skip_build`     | boolean | `false`                        | When `true`, skips the build and all downstream jobs. Push events automatically set this to `true`.                              |
+| `deploy`         | string  | `none`                         | `none`, `staging` or `stable`. Manual deploy from the release branch.                                                            |
+| `docker-image`   | string  | `avolphen/amd64-gnu-cpp:24.04` | Container base image the jobs run in.                                                                                            |
+| `qt-version`     | string  | `6.12.0`                       | Forms the suffix for the actual container name with fall back '6.12.0' and eventually sets `SF_QT_VERSION` environment variable. |
+| `matrix`         | string  | `gnu`, `gw`, `ga` and `msvc`   | JSON object with an `include` list of toolchains.                                                                                |
+| `coverage`       | boolean | `true`                         | Enables the `linux-gcov` job.                                                                                                    |
+| `release-branch` | string  | empty                          | Release branch. Falls back to variable `SF_RELEASE_BRANCH`, then `main`.                                                         |
+| `cmake-lib-tag`  | string  | empty                          | Branch to update the `cmake/lib` submodule to. Empty skips the update. Falls back to variable `SF_CMAKE_LIB_TAG`.                |
+| `cmake-lib-args` | string  | empty                          | Arguments for `build.py project <args>` command.                                                                                 |
 
 Example overriding the matrix and disabling coverage:
 
@@ -133,7 +98,7 @@ project):
   `NEXUS_EXCHANGE_REPO` and `NEXUS_WINGET_REFRESH`. All are declared optional in the workflow.
 - **Variables** (optional):
     - `SF_RELEASE_BRANCH`, the branch allowing `staging` and `stable` deploys (default `main`).
-    - `SF_CMAKE_LIB_BRANCH`, passed to `cmake-lib-branch` to test a `cmake/lib` branch. It applies to every run in the
+    - `SF_CMAKE_LIB_TAG`, passed to `cmake-lib-tag` to test a `cmake/lib` branch. It applies to every run in the
       repository, so clear it after testing.
     - `SF_RUNNER_LABELS`, the runner labels, see section 5.
 - **Environments**: `staging` and `stable`. Environment secrets override the repository secrets when the Nexus targets
@@ -160,30 +125,10 @@ organization variable `SF_RUNNER_LABELS` to `["sf-build"]`. Remove the variable 
 Set up the self-hosted runner using the `github-runner.sh` instructions in
 [README.md](../docker/github/README.md).
 
-### Versioning
-
-The workflow references the composite actions with a tag: `<owner>/<central-repo>/.github/actions/<name>@v1`.
-A `uses:` path can not be dynamic, so the version is fixed in `workflows/ci.yml`.
-
-- Callers pin the workflow with `@v1`, and the workflow pins the actions with `@v1`.
-- Release the workflow and the actions together under the same tag to prevent version skew.
-- For backward compatible changes move the `v1` tag to the new commit:
-
-```bash
-git tag -f v1 && git push -f origin v1
-```
-
-- For breaking changes create a new major tag such as `v2` and change the `@v1` references of the actions in
-  `workflows/ci.yml` to `@v2` in that release.
-  Projects switch when they change their caller to `@v2`.
-- When testing a branch, temporarily change the action references in `workflows/ci.yml` and the caller to the branch
-  name.
-- The `checkout-repository` action is referenced as `@main` in `workflows/ci.yml`, not `@v1`. It is kept on `@main` so
-  that the `cmake-lib-branch` input is available before the `v1` tag is moved. Pin it to `@v1` once the tag includes it.
-
 ### Manual builds
 
-Copy [`templates/workflows/multi-toolchain.yml`](../templates/workflows/multi-toolchain.yml) to `.github/workflows/multi-toolchain.yml` in a
+Copy [`templates/workflows/multi-toolchain.yml`](../templates/workflows/multi-toolchain.yml) to
+`.github/workflows/multi-toolchain.yml` in a
 project.
 It exposes only the `workflow_dispatch` trigger, so builds run only when a user starts them from the Actions page or
 API.
@@ -230,13 +175,3 @@ graph LR
     S --> B
     C --> R[Coverage\nreport action]
 ```
-
-### Notes
-
-- This repository can not run the workflow itself without a caller. Test using a project calling it.
-- Pull requests from forks have no access to secrets. Deploys are skipped for them.
-- The `cmake-lib-branch` update requires the `cmake/lib` branch to be pushed to its remote, because
-  `git submodule update --remote` does not fetch local-only commits.
-- The `cmake-lib-branch` update rewrites `.gitmodules` in the workspace only. The change is not committed.
-- YAML anchors in `workflows/ci.yml` only work within that file. GitHub supports anchors since September 2025,
-  so older GitHub Enterprise Server versions may reject the file.

@@ -76,7 +76,7 @@ name: "Project Manual Build (Scanframe)"
         required: false
         default: ''
       cmake-lib-branch:
-        description: 'Backwards compatibility entry for "cmake-lib-tag"'
+        description: 'DEPRECATED: Backwards compatibility'
         type: string
         required: false
         default: ''

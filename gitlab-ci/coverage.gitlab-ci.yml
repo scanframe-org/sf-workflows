@@ -88,9 +88,11 @@ default:
 # Job executing CMake preset 'workflow'.
 job-coverage:
   stage: coverage
-  before_script:
-    - 'echo "Working Directory=$(pwd)" && echo "Environment Dump" && printenv | sort'
-    - |
+  before_script: |
+      echo "Working Directory=$(pwd)"
+      echo "Environment Dump" && printenv | sort
+      echo "SF_CMAKE_LIB_TAG: ${SF_CMAKE_LIB_TAG}"
+      echo "SF_CMAKE_LIB_ARGS: ${SF_CMAKE_LIB_ARGS}"
       # Update cmake/lib submodule to a specific branch if SF_CMAKE_LIB_TAG is set.
       REF="${SF_CMAKE_LIB_TAG}"
       # Update 'cmake/lib' submodule to a specific Git tag if REF is set.

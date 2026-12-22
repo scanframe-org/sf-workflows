@@ -27,12 +27,21 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    - name: Input arguments
+      shell: bash
+      run: |
+        echo "::notice::Input: submodules: ${{ inputs.submodules }}"
+        echo "::notice::Input: fetch-depth: ${{ inputs.fetch-depth }}"
+        echo "::notice::Input: cmake-lib-tag: ${{ inputs.cmake-lib-tag }}"
+        echo "::notice::Input: cmake-lib-args: ${{ inputs.cmake-lib-args }}"
+
     - name: Capture workspace owner
       shell: bash
       run: |
         WORKSPACE_OWNER="$(stat -c '%u:%g' "${GITHUB_WORKSPACE}")"
         echo "::notice::WORKSPACE_OWNER: ${WORKSPACE_OWNER}"
-        echo "CHECKOUT_WORKSPACE_OWNER=${WORKSPACE_OWNER}" >> "$GITHUB_ENV"
+        echo "CHECKOUT_WORKSPACE_OWNER=${WORKSPACE_OWNER}" >> "${GITHUB_ENV}"
+
     - name: Checkout repository
       uses: actions/checkout@v4
       with:

@@ -51,7 +51,7 @@ name: "Project CI (Scanframe)"
         required: false
         default: ''
       cmake-lib-branch:
-        description: 'Tag to update the cmake/lib submodule to (empty to skip)'
+        description: 'DEPRECATED: Backward compatibility'
         type: string
         required: false
         default: ''
@@ -113,16 +113,13 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: &cmake-lib-branch ${{ inputs.cmake-lib-branch }}
+          cmake-lib-tag: &cmake-lib-tag ${{ inputs.cmake-lib-tag || inputs.cmake-lib-branch }}
           cmake-lib-args: &cmake-lib-args ${{ inputs.cmake-lib-args }}
       - name: Print environment
         run: |
           echo "Working Directory=$(pwd)"
           echo "Environment Dump"
           printenv | sort
-#      - name: List project files
-#        run: |
-#          ls -dRla "$(pwd)/.."
       - name: Check code formatting
         run: |
           # Prevent error when fetching.
@@ -198,7 +195,7 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
           fetch-depth: '0'
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Build
         uses: scanframe-org/sf-workflows/.github/actions/build-job@latest
@@ -230,7 +227,7 @@ jobs:
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
           fetch-depth: '0'
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Prepare output directories for the build user
         shell: bash
@@ -292,7 +289,7 @@ jobs:
       - name: Checkout repository
         uses: scanframe-org/sf-workflows/.github/actions/checkout-repository@latest
         with:
-          cmake-lib-branch: *cmake-lib-branch
+          cmake-lib-tag: *cmake-lib-tag
           cmake-lib-args: *cmake-lib-args
       - name: Deploy
         uses: scanframe-org/sf-workflows/.github/actions/deploy-job@latest
