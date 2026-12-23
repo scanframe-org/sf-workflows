@@ -33,10 +33,10 @@ runs:
         WORKSPACE_OWNER="$(stat -c '%u:%g' "${GITHUB_WORKSPACE}")"
         echo "CHECKOUT_WORKSPACE_OWNER=${WORKSPACE_OWNER}" >> "${GITHUB_ENV}"
         echo "::notice::
-        WORKSPACE_OWNER: ${WORKSPACE_OWNER}"
+        WORKSPACE_OWNER: ${WORKSPACE_OWNER}
         input.submodules: ${{ inputs.submodules }}
-        input.fetch-depth: ${{ inputs.fetch-depth }}"
-        input.cmake-lib-tag: ${{ inputs.cmake-lib-tag }}"
+        input.fetch-depth: ${{ inputs.fetch-depth }}
+        input.cmake-lib-tag: ${{ inputs.cmake-lib-tag }}
         input.cmake-lib-args: ${{ inputs.cmake-lib-args }}
         "
 
