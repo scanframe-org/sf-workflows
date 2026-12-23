@@ -27,33 +27,31 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Input arguments
-      shell: bash
-      run: |
-        echo "::notice::Input: submodules: ${{ inputs.submodules }}"
-        echo "::notice::Input: fetch-depth: ${{ inputs.fetch-depth }}"
-        echo "::notice::Input: cmake-lib-tag: ${{ inputs.cmake-lib-tag }}"
-        echo "::notice::Input: cmake-lib-args: ${{ inputs.cmake-lib-args }}"
-
-    - name: Capture workspace owner
+    - name: "Capture workspace owner / report inputs"
       shell: bash
       run: |
         WORKSPACE_OWNER="$(stat -c '%u:%g' "${GITHUB_WORKSPACE}")"
-        echo "::notice::WORKSPACE_OWNER: ${WORKSPACE_OWNER}"
         echo "CHECKOUT_WORKSPACE_OWNER=${WORKSPACE_OWNER}" >> "${GITHUB_ENV}"
+        echo "::notice::
+        WORKSPACE_OWNER: ${WORKSPACE_OWNER}"
+        input.submodules: ${{ inputs.submodules }}
+        input.fetch-depth: ${{ inputs.fetch-depth }}"
+        input.cmake-lib-tag: ${{ inputs.cmake-lib-tag }}"
+        input.cmake-lib-args: ${{ inputs.cmake-lib-args }}
+        "
 
-    - name: Checkout repository
+    - name: "Checkout repository"
       uses: actions/checkout@v4
       with:
         submodules: ${{ inputs.submodules }}
         fetch-depth: ${{ inputs.fetch-depth }}
-    - name: Print environment
+    - name: "Print environment"
       shell: bash
       run: |
         echo "Working Directory=$(pwd)"
         echo "Environment Dump"
         printenv | sort
-    - name: Update 'cmake/lib' submodule
+    - name: "Update 'cmake/lib' submodule"
       # Ignore when the tag name is empty or "none".
       if: inputs.cmake-lib-tag != '' && inputs.cmake-lib-tag != 'none'
       shell: bash
@@ -69,7 +67,7 @@ runs:
           fi
           # Check whether the submodule is initialized (.git can be a file or directory).
           if [[ -e "cmake/lib/.git" ]]; then
-            echo "::notice::Updating 'cmake/lib' to tag '${REF}'"
+            echo "Updating 'cmake/lib' to tag '${REF}'"
             # Fetch the requested tag into FETCH_HEAD (supports lightweight and annotated tags).
             if ! git -C cmake/lib fetch --no-tags origin "refs/tags/${REF}"; then
               echo "::error::Unable to fetch tag '${REF}' for 'cmake/lib'"
@@ -81,10 +79,10 @@ runs:
               exit 1
             fi
           else
-            echo "::notice::Submodule directory 'cmake/lib' is not initialized. Skipping update to '${REF}'."
+            echo "Submodule directory 'cmake/lib' is not initialized. Skipping update to '${REF}'."
           fi
         fi
-    - name: Create 'cmake/lib' directory when non-existing
+    - name: "Create 'cmake/lib' directory when non-existing"
       if: inputs.cmake-lib-tag != '' && inputs.cmake-lib-tag != 'none' && inputs.cmake-lib-args != ''
       shell: bash
       env:
@@ -95,9 +93,9 @@ runs:
         set -e -o pipefail
         if [[ -n "${REF}" ]]; then
           if [[ -d "cmake/lib" ]]; then
-            echo "::notice::Directory 'cmake/lib' already exists, skipping installation."
+            echo "Directory 'cmake/lib' already exists, skipping installation."
           else
-            echo "::notice::Extracting directory 'cmake/lib' from tag '${REF}'."
+            echo "Extracting directory 'cmake/lib' from tag '${REF}'."
             mkdir --parents cmake/lib
             wget -O- "https://codeload.github.com/scanframe-org/sf-cmake/tar.gz/refs/tags/${REF}" |
               tar -xz --strip-components=1 -C cmake/lib
@@ -106,7 +104,7 @@ runs:
             ./build.py project "${arguments[@]}"
           fi
         fi
-    - name: Restore workspace ownership
+    - name: "Restore workspace ownership"
       if: always()
       shell: bash
       run: |

@@ -86,8 +86,8 @@ runs:
               --header "X-GitHub-Api-Version: 2022-11-28" \
               --data @- \
               "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments"; then
-            echo "::notice::Coverage comment succeeded to upload."
+            echo "Coverage comment succeeded to upload."
           else
-            echo "::notice::Coverage comment failed to upload!"
+            echo "Coverage comment failed to upload!"
           fi
         fi
