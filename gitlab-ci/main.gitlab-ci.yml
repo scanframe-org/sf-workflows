@@ -1,14 +1,21 @@
 ---
 spec:
   inputs:
+    docker_source:
+      type: string
+      description: "Prefix of the Docker image name."
+      default: "nexus.scanframe.com/amd64/"
+      options:
+        - "nexus.scanframe.com/amd64/"
+        - "avolphen/amd64-"
     docker_image:
       type: string
-      description: "Docker image for the jobs."
-      default: "nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0"
+      description: "Docker image name and tag."
+      default: "gnu-cpp:24.04-6.12.0"
       options:
-        - "nexus.scanframe.com/amd64/gnu-cpp:24.04-6.12.0"
-        - "nexus.scanframe.com/amd64/gnu-cpp:24.04-6.10.3"
-        - "nexus.scanframe.com/amd64/gnu-cpp:24.04-6.10.1"
+        - "gnu-cpp:24.04-6.12.0"
+        - "gnu-cpp:24.04-6.10.3"
+        - "gnu-cpp:24.04-6.10.1"
 ---
 # Variables needed for this file.
 # Commented-out values are passed from GitLab CI/CD settings.
@@ -32,8 +39,8 @@ variables:
   SF_EXCHANGE_DIR: "gitlab-ci/${CI_PROJECT_PATH}/pipeline/${CI_PIPELINE_ID}"
   # To propagate the CI_PIPELINE_ID to the child pipeline.
   SF_PARENT_PIPELINE_ID: "${CI_PIPELINE_ID}"
-  # Default Docker image (default value is set in 'spec:inputs').
-  SF_DOCKER_IMAGE: "$[[ inputs.docker_image ]]"
+  # Default Docker image (both parts are set in 'spec:inputs').
+  SF_DOCKER_IMAGE: "$[[ inputs.docker_source ]]$[[ inputs.docker_image ]]"
 
 workflow:
   rules:
